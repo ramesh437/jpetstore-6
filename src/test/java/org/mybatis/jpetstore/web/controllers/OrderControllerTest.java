@@ -38,6 +38,9 @@ import org.springframework.ui.Model;
 
 /**
  * The Class OrderControllerTest.
+ * <p>
+ * Order/account/cart state is held in the externalized HTTP session (Spring Session on Memorystore for Redis); the
+ * session is mocked here so no server-local session state is required.
  */
 @ExtendWith(MockitoExtension.class)
 class OrderControllerTest {

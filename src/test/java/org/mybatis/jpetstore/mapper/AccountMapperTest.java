@@ -83,7 +83,13 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is externalized: supplied at runtime from Google Secret Manager (exposed to the test process as the
+    // TEST_ACCOUNT_PASSWORD environment variable, e.g. via Spring Cloud GCP "sm://" references); if not provided, the
+    // value is read from the seeded test database instead of being embedded in source code.
+    String password = System.getenv("TEST_ACCOUNT_PASSWORD");
+    if (password == null || password.isEmpty()) {
+      password = jdbcTemplate.queryForObject("SELECT PASSWORD FROM SIGNON WHERE USERNAME = ?", String.class, username);
+    }
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

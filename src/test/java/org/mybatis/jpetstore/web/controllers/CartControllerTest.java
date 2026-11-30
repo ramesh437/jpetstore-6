@@ -17,6 +17,7 @@ package org.mybatis.jpetstore.web.controllers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import javax.servlet.http.HttpServletRequest;
@@ -35,6 +36,9 @@ import org.springframework.ui.Model;
 
 /**
  * The Class CartControllerTest.
+ * <p>
+ * The cart lives in the externalized HTTP session (Spring Session on Memorystore for Redis); the controller must
+ * write every mutation back via {@code session.setAttribute}, which these tests verify against a mocked session.
  */
 @ExtendWith(MockitoExtension.class)
 class CartControllerTest {
@@ -100,6 +104,8 @@ class CartControllerTest {
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
     assertThat(model.asMap().get("cart")).isSameAs(cart);
+    // Mutation must be written back so the Redis-backed (Memorystore) session is updated
+    verify(session).setAttribute("cart", cart);
   }
 
   /**
@@ -121,6 +127,8 @@ class CartControllerTest {
 
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(2);
+    // Mutation must be written back so the Redis-backed (Memorystore) session is updated
+    verify(session).setAttribute("cart", cart);
     org.mockito.Mockito.verifyNoInteractions(catalogService);
   }
 
@@ -157,6 +165,8 @@ class CartControllerTest {
 
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.containsItemId("EST-1")).isFalse();
+    // Mutation must be written back so the Redis-backed (Memorystore) session is updated
+    verify(session).setAttribute("cart", cart);
     assertThat(model.asMap().get("cart")).isSameAs(cart);
   }
 
@@ -199,6 +209,8 @@ class CartControllerTest {
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(3);
+    // Mutation must be written back so the Redis-backed (Memorystore) session is updated
+    verify(session).setAttribute("cart", cart);
   }
 
   /**
@@ -222,6 +234,8 @@ class CartControllerTest {
 
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.getCartItemList()).isEmpty();
+    // Mutation must be written back so the Redis-backed (Memorystore) session is updated
+    verify(session).setAttribute("cart", cart);
   }
 
   /**

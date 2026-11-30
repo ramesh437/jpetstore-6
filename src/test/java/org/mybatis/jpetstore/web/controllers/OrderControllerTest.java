@@ -38,6 +38,12 @@ import org.springframework.ui.Model;
 
 /**
  * The Class OrderControllerTest.
+ *
+ * <p>
+ * The {@code HttpSession} used by the controllers is backed by Spring Session and stored externally in Google Cloud
+ * Memorystore for Redis (see {@code RedisSessionConfiguration}), so no state is held in the application instance. The
+ * session is mocked here, therefore these unit tests are independent of the Redis session store and need no Redis
+ * server. All session values (e.g. cart, account, order) stored through it must remain {@code java.io.Serializable}.
  */
 @ExtendWith(MockitoExtension.class)
 class OrderControllerTest {

@@ -106,6 +106,8 @@ public class CartController {
       Item item = catalogService.getItem(workingItemId);
       cart.addItem(item, isInStock);
     }
+    // re-save so the mutated cart is persisted to the externalized (Redis) session store
+    session.setAttribute("cart", cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }
@@ -131,6 +133,8 @@ public class CartController {
     }
     Cart cart = getCart(session);
     Item item = cart.removeItemById(workingItemId);
+    // re-save so the mutated cart is persisted to the externalized (Redis) session store
+    session.setAttribute("cart", cart);
     if (item == null) {
       model.addAttribute("message", "Attempted to remove null CartItem from Cart.");
       return ERROR_VIEW;
@@ -168,6 +172,8 @@ public class CartController {
         // ignore invalid numeric input on purpose
       }
     }
+    // re-save so the mutated cart is persisted to the externalized (Redis) session store
+    session.setAttribute("cart", cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }

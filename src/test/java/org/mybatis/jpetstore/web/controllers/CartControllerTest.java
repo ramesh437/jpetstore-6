@@ -52,6 +52,7 @@ class CartControllerTest {
    */
   @Test
   void viewCartReturnsCartView() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Cart cart = new Cart();
     when(session.getAttribute("cart")).thenReturn(cart);
@@ -68,6 +69,7 @@ class CartControllerTest {
    */
   @Test
   void addItemWithNullIdReturnsError() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Model model = new ExtendedModelMap();
 
@@ -82,6 +84,7 @@ class CartControllerTest {
    */
   @Test
   void addItemWithNewIdFetchesItemFromCatalogAndAddsToCart() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Model model = new ExtendedModelMap();
 
@@ -100,6 +103,8 @@ class CartControllerTest {
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
     assertThat(model.asMap().get("cart")).isSameAs(cart);
+    // cart must be re-saved so the change is persisted to the Redis-backed session
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
   }
 
   /**
@@ -107,6 +112,7 @@ class CartControllerTest {
    */
   @Test
   void addItemWithExistingIdIncrementsQuantityWithoutCallingCatalog() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Model model = new ExtendedModelMap();
 
@@ -129,6 +135,7 @@ class CartControllerTest {
    */
   @Test
   void removeItemWithNullIdReturnsError() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Model model = new ExtendedModelMap();
 
@@ -143,6 +150,7 @@ class CartControllerTest {
    */
   @Test
   void removeItemWithExistingIdRemovesItemFromCart() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Model model = new ExtendedModelMap();
 
@@ -165,6 +173,7 @@ class CartControllerTest {
    */
   @Test
   void removeItemWithNonExistentIdReturnsError() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Model model = new ExtendedModelMap();
 
@@ -182,6 +191,7 @@ class CartControllerTest {
    */
   @Test
   void updateCartQuantitiesUpdatesQuantity() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     HttpServletRequest request = mock(HttpServletRequest.class);
     Model model = new ExtendedModelMap();
@@ -199,6 +209,7 @@ class CartControllerTest {
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(3);
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
   }
 
   /**
@@ -206,6 +217,7 @@ class CartControllerTest {
    */
   @Test
   void updateCartQuantitiesRemovesItemWhenQuantityLessThanOne() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     HttpServletRequest request = mock(HttpServletRequest.class);
     Model model = new ExtendedModelMap();
@@ -229,6 +241,7 @@ class CartControllerTest {
    */
   @Test
   void updateCartQuantitiesIgnoresInvalidNumericInput() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     HttpServletRequest request = mock(HttpServletRequest.class);
     Model model = new ExtendedModelMap();
@@ -252,6 +265,7 @@ class CartControllerTest {
    */
   @Test
   void checkOutReturnsCheckoutViewWithCartFromSession() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     Cart cart = new Cart();
     when(session.getAttribute("cart")).thenReturn(cart);
@@ -268,6 +282,7 @@ class CartControllerTest {
    */
   @Test
   void checkOutWithNoExistingCartCreatesNewCartInSession() {
+    // Session is backed by Spring Session / Memorystore for Redis at runtime; mocked here (no server affinity)
     HttpSession session = mock(HttpSession.class);
     when(session.getAttribute("cart")).thenReturn(null);
     Model model = new ExtendedModelMap();

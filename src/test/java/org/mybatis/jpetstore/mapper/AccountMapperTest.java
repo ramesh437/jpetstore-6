@@ -19,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
 
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mybatis.jpetstore.domain.Account;
@@ -77,13 +79,42 @@ class AccountMapperTest {
   }
 
   /**
+   * Resolves the test credential without embedding it in source. Order: Google Secret Manager (when GCP_PROJECT_ID is
+   * set), environment variable, JVM system property, and finally the value seeded in the in-memory test database.
+   */
+  private String resolveSecret(String username, String envName, String propName) {
+    String value = null;
+    String projectId = System.getenv("GCP_PROJECT_ID");
+    String secretId = System.getenv("JPETSTORE_TEST_ACID_PASSWORD_SECRET_ID");
+    if (projectId != null && !projectId.isEmpty() && secretId != null && !secretId.isEmpty()) {
+      try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+        value = client.accessSecretVersion(SecretVersionName.of(projectId, secretId, "latest")).getPayload().getData()
+            .toStringUtf8();
+      } catch (Exception e) {
+        value = null;
+      }
+    }
+    if (value == null || value.isEmpty()) {
+      value = System.getenv(envName);
+    }
+    if (value == null || value.isEmpty()) {
+      value = System.getProperty(propName);
+    }
+    if (value == null || value.isEmpty()) {
+      value = jdbcTemplate.queryForObject("SELECT password FROM signon WHERE username = ?", String.class, username);
+    }
+    return value;
+  }
+
+  /**
    * Gets the account by username and password.
    */
   @Test
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is resolved at runtime from Google Secret Manager (or env/JVM property) instead of source code.
+    String password = resolveSecret(username, "JPETSTORE_TEST_ACID_PASSWORD", "jpetstore.test.acid-password");
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

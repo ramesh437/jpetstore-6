@@ -26,7 +26,8 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The Class MavenWrapperDownloader.
@@ -39,17 +40,39 @@ public final class MavenWrapperDownloader {
     /** The verbose. */
     private static final boolean VERBOSE = Boolean.parseBoolean(System.getenv("MVNW_VERBOSE"));
 
+    /** Temp file currently being downloaded; cleaned up by the shutdown hook on SIGTERM/SIGINT. */
+    private static final AtomicReference<Path> TEMP_FILE = new AtomicReference<>();
+
+    /**
+     * Registers a shutdown hook that releases resources (partial downloads) when the JVM
+     * receives SIGTERM/SIGINT.
+     */
+    private static void registerShutdownHook() {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Path temp = TEMP_FILE.getAndSet(null);
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException ignored) {
+                    // best effort cleanup during shutdown
+                }
+            }
+            log(" - Shutdown hook completed");
+        }, "mvnw-downloader-shutdown"));
+    }
+
     /**
      * Main.
      *
      * @param args the args
      */
     public static void main(String[] args) {
+        registerShutdownHook();
         log("Apache Maven Wrapper Downloader " + WRAPPER_VERSION);
 
         if (args.length != 2) {
             System.err.println(" - ERROR wrapperUrl or wrapperJarPath parameter missing");
-            System.exit(1);
+            Runtime.getRuntime().exit(1);
         }
 
         try {
@@ -67,7 +90,7 @@ public final class MavenWrapperDownloader {
             if (VERBOSE) {
                 e.printStackTrace();
             }
-            System.exit(1);
+            Runtime.getRuntime().exit(1);
         }
     }
 
@@ -94,12 +117,19 @@ public final class MavenWrapperDownloader {
         Path temp = wrapperJarPath
                 .getParent()
                 .resolve(wrapperJarPath.getFileName() + "."
-                        + Long.toUnsignedString(ThreadLocalRandom.current().nextLong()) + ".tmp");
-        try (InputStream inStream = wrapperUrl.openStream()) {
+                        + UUID.randomUUID() + ".tmp");
+        TEMP_FILE.set(temp);
+        java.net.URLConnection connection = wrapperUrl.openConnection();
+        connection.setConnectTimeout(Integer.parseInt(
+                System.getenv().getOrDefault("MVNW_CONNECT_TIMEOUT_MS", "10000")));
+        connection.setReadTimeout(Integer.parseInt(
+                System.getenv().getOrDefault("MVNW_READ_TIMEOUT_MS", "30000")));
+        try (InputStream inStream = connection.getInputStream()) {
             Files.copy(inStream, temp, StandardCopyOption.REPLACE_EXISTING);
             Files.move(temp, wrapperJarPath, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temp);
+            TEMP_FILE.compareAndSet(temp, null);
         }
         log(" - Downloader complete");
     }

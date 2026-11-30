@@ -38,6 +38,10 @@ import org.springframework.ui.Model;
 
 /**
  * The Class AccountControllerTest.
+ * <p>
+ * The {@code HttpSession} used here is a test double for the session that Spring Session backs with Memorystore for
+ * Redis at runtime (see {@code RedisSessionConfig}); no session state is held in the application instance. Every
+ * object put in the session must be {@code Serializable} (see {@code SessionSerializationTest}).
  */
 @ExtendWith(MockitoExtension.class)
 class AccountControllerTest {

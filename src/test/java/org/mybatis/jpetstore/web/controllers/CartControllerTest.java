@@ -35,6 +35,10 @@ import org.springframework.ui.Model;
 
 /**
  * The Class CartControllerTest.
+ *
+ * <p>
+ * {@link javax.servlet.http.HttpSession} is mocked here; at runtime the container session is transparently backed by
+ * Spring Session on Memorystore for Redis (see RedisSessionConfig), so no session state is held in application memory.
  */
 @ExtendWith(MockitoExtension.class)
 class CartControllerTest {

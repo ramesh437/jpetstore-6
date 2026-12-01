@@ -83,7 +83,11 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is externalized: resolved at runtime from the environment (populated from Google Secret Manager,
+    // e.g. via Spring Cloud GCP "sm://" property mapping or the CI secret injection). The seeded HSQLDB fixture uses
+    // the username as the password, which is used as the fallback for local/embedded test runs.
+    String secret = System.getenv("TEST_ACCOUNT_PASSWORD");
+    String password = (secret != null && !secret.isEmpty()) ? secret : username;
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

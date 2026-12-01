@@ -15,11 +15,7 @@
  */
 package org.mybatis.jpetstore.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -28,124 +24,135 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
 /**
- * The Class AccountServiceTest.
+ * Unit tests for {@link AccountService}.
  */
 @ExtendWith(MockitoExtension.class)
 class AccountServiceTest {
 
-  /** The account mapper. */
   @Mock
   private AccountMapper accountMapper;
 
-  /** The account service. */
   @InjectMocks
   private AccountService accountService;
 
-  /**
-   * Should call the mapper to insert an account.
-   */
-  @Test
-  void shouldCallTheMapperToInsertAnAccount() {
-    // given
-    Account account = new Account();
+  private Account account;
 
-    // when
+  @BeforeEach
+  void setUp() {
+    account = new Account();
+    account.setUsername("testuser");
+    account.setPassword("password123");
+    account.setEmail("test@example.com");
+    account.setFirstName("Test");
+    account.setLastName("User");
+  }
+
+  @Test
+  void testGetAccount_byUsername_returnsAccount() {
+    when(accountMapper.getAccountByUsername("testuser")).thenReturn(account);
+    Account result = accountService.getAccount("testuser");
+    assertThat(result).isNotNull();
+    assertThat(result.getUsername()).isEqualTo("testuser");
+    verify(accountMapper, times(1)).getAccountByUsername("testuser");
+  }
+
+  @Test
+  void testGetAccount_byUsername_notFound_returnsNull() {
+    when(accountMapper.getAccountByUsername("unknown")).thenReturn(null);
+    Account result = accountService.getAccount("unknown");
+    assertThat(result).isNull();
+    verify(accountMapper, times(1)).getAccountByUsername("unknown");
+  }
+
+  @Test
+  void testGetAccount_byUsernameAndPassword_returnsAccount() {
+    when(accountMapper.getAccountByUsernameAndPassword("testuser", "password123")).thenReturn(account);
+    Account result = accountService.getAccount("testuser", "password123");
+    assertThat(result).isNotNull();
+    assertThat(result.getUsername()).isEqualTo("testuser");
+    verify(accountMapper, times(1)).getAccountByUsernameAndPassword("testuser", "password123");
+  }
+
+  @Test
+  void testGetAccount_byUsernameAndPassword_wrongPassword_returnsNull() {
+    when(accountMapper.getAccountByUsernameAndPassword("testuser", "wrongpass")).thenReturn(null);
+    Account result = accountService.getAccount("testuser", "wrongpass");
+    assertThat(result).isNull();
+    verify(accountMapper, times(1)).getAccountByUsernameAndPassword("testuser", "wrongpass");
+  }
+
+  @Test
+  void testInsertAccount_callsAllMapperMethods() {
+    doNothing().when(accountMapper).insertAccount(account);
+    doNothing().when(accountMapper).insertProfile(account);
+    doNothing().when(accountMapper).insertSignon(account);
+
     accountService.insertAccount(account);
 
-    // then
-    verify(accountMapper).insertAccount(account);
-    verify(accountMapper).insertProfile(account);
-    verify(accountMapper).insertSignon(account);
+    verify(accountMapper, times(1)).insertAccount(account);
+    verify(accountMapper, times(1)).insertProfile(account);
+    verify(accountMapper, times(1)).insertSignon(account);
   }
 
-  /**
-   * Should call the mapper to update an account.
-   */
   @Test
-  void shouldCallTheMapperToUpdateAnAccount() {
-    // given
-    Account account = new Account();
-    account.setPassword("foo");
+  void testUpdateAccount_withNonEmptyPassword_callsUpdateSignon() {
+    account.setPassword("newpassword");
+    doNothing().when(accountMapper).updateAccount(account);
+    doNothing().when(accountMapper).updateProfile(account);
+    doNothing().when(accountMapper).updateSignon(account);
 
-    // when
     accountService.updateAccount(account);
 
-    // then
-    verify(accountMapper).updateAccount(account);
-    verify(accountMapper).updateProfile(account);
-    verify(accountMapper).updateSignon(account);
+    verify(accountMapper, times(1)).updateAccount(account);
+    verify(accountMapper, times(1)).updateProfile(account);
+    verify(accountMapper, times(1)).updateSignon(account);
   }
 
-  /**
-   * Should not call the mapper to update signon when password is null.
-   */
   @Test
-  void shouldNotCallTheMapperToUpdateSignonWhenPasswordIsNull() {
-    // given
-    Account account = new Account();
-    account.setPassword(null);
-
-    // when
-    accountService.updateAccount(account);
-
-    // then
-    verify(accountMapper).updateAccount(account);
-    verify(accountMapper).updateProfile(account);
-    verify(accountMapper, never()).updateSignon(account);
-  }
-
-  /**
-   * Should not call the mapper to update signon when password is empty.
-   */
-  @Test
-  void shouldNotCallTheMapperToUpdateSignonWhenPasswordIsEmpty() {
-    // given
-    Account account = new Account();
+  void testUpdateAccount_withEmptyPassword_doesNotCallUpdateSignon() {
     account.setPassword("");
+    doNothing().when(accountMapper).updateAccount(account);
+    doNothing().when(accountMapper).updateProfile(account);
 
-    // when
     accountService.updateAccount(account);
 
-    // then
-    verify(accountMapper).updateAccount(account);
-    verify(accountMapper).updateProfile(account);
+    verify(accountMapper, times(1)).updateAccount(account);
+    verify(accountMapper, times(1)).updateProfile(account);
     verify(accountMapper, never()).updateSignon(account);
   }
 
-  /**
-   * Should call the mapper to get account an username.
-   */
   @Test
-  void shouldCallTheMapperToGetAccountAnUsername() {
-    // given
-    String username = "bar";
-    Account expectedAccount = new Account();
-    when(accountMapper.getAccountByUsername(username)).thenReturn(expectedAccount);
+  void testUpdateAccount_withNullPassword_doesNotCallUpdateSignon() {
+    account.setPassword(null);
+    doNothing().when(accountMapper).updateAccount(account);
+    doNothing().when(accountMapper).updateProfile(account);
 
-    // when
-    Account account = accountService.getAccount(username);
+    accountService.updateAccount(account);
 
-    // then
-    assertThat(account).isSameAs(expectedAccount);
+    verify(accountMapper, times(1)).updateAccount(account);
+    verify(accountMapper, times(1)).updateProfile(account);
+    verify(accountMapper, never()).updateSignon(account);
   }
 
-  /**
-   * Should call the mapper to get account an username and password.
-   */
   @Test
-  void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
-    // given
-    String username = "bar";
-    String password = "foo";
-
-    // when
-    Account expectedAccount = new Account();
-    when(accountMapper.getAccountByUsernameAndPassword(username, password)).thenReturn(expectedAccount);
-    Account account = accountService.getAccount(username, password);
-
-    // then
-    assertThat(account).isSameAs(expectedAccount);
+  void testGetAccount_byUsername_callsMapperOnce() {
+    when(accountMapper.getAccountByUsername("user1")).thenReturn(account);
+    accountService.getAccount("user1");
+    verify(accountMapper, times(1)).getAccountByUsername("user1");
   }
 
+  @Test
+  void testInsertAccount_verifyNoExtraInteractions() {
+    doNothing().when(accountMapper).insertAccount(account);
+    doNothing().when(accountMapper).insertProfile(account);
+    doNothing().when(accountMapper).insertSignon(account);
+
+    accountService.insertAccount(account);
+
+    verifyNoMoreInteractions(accountMapper);
+  }
 }

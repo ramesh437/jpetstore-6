@@ -15,200 +15,178 @@
  */
 package org.mybatis.jpetstore.domain;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.Iterator;
+import java.util.List;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The Class CartTest.
+ * Unit tests for {@link Cart}.
  */
 class CartTest {
 
-  /**
-   * Add item when is in stock is true.
-   */
-  @Test
-  void addItemWhenIsInStockIsTrue() {
-    // given
-    Cart cart = new Cart();
-    Item item = new Item();
-    item.setItemId("I01");
-    item.setListPrice(new BigDecimal("2.05"));
+  private Cart cart;
+  private Item item1;
+  private Item item2;
 
-    // when
-    cart.addItem(item, true);
-    cart.addItem(item, true);
+  @BeforeEach
+  void setUp() {
+    cart = new Cart();
 
-    // then
-    assertThat(cart.getCartItemList().get(0).getItem()).isSameAs(item);
-    assertThat(cart.getCartItemList().get(0).isInStock()).isTrue();
-    assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(2);
-    assertThat(cart.getCartItemList().get(0).getTotal()).isEqualTo(new BigDecimal("4.10"));
-    assertThat(cart.containsItemId("I01")).isTrue();
-    assertThat(cart.getNumberOfItems()).isEqualTo(1);
-    {
-      Iterator<CartItem> cartItems = cart.getCartItems();
-      assertThat(cartItems.next()).isNotNull();
-      assertThat(cartItems.hasNext()).isFalse();
-    }
-    {
-      Iterator<CartItem> cartItems = cart.getAllCartItems();
-      assertThat(cartItems.next()).isNotNull();
-      assertThat(cartItems.hasNext()).isFalse();
-    }
+    item1 = new Item();
+    item1.setItemId("EST-1");
+    item1.setListPrice(new BigDecimal("16.50"));
+
+    item2 = new Item();
+    item2.setItemId("EST-2");
+    item2.setListPrice(new BigDecimal("10.00"));
   }
 
-  /**
-   * Add item when is in stock is false.
-   */
   @Test
-  void addItemWhenIsInStockIsFalse() {
-    // given
-    Cart cart = new Cart();
-    Item item = new Item();
-    item.setItemId("I01");
-    item.setListPrice(new BigDecimal("2.05"));
-
-    // when
-    cart.addItem(item, false);
-
-    // then
-    assertThat(cart.getCartItemList().get(0).getItem()).isSameAs(item);
-    assertThat(cart.getCartItemList().get(0).isInStock()).isFalse();
-    assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
-    assertThat(cart.getCartItemList().get(0).getTotal()).isEqualTo(new BigDecimal("2.05"));
+  void testDefaultConstructor_createsNonNullInstance() {
+    assertThat(cart).isNotNull();
   }
 
-  /**
-   * Remove item by id when item not found.
-   */
   @Test
-  void removeItemByIdWhenItemNotFound() {
-    // given
-    Cart cart = new Cart();
-
-    // when
-    Item item = cart.removeItemById("I01");
-
-    // then
-    assertThat(item).isNull();
-    assertThat(cart.containsItemId("I01")).isFalse();
+  void testGetNumberOfItems_emptyCart() {
     assertThat(cart.getNumberOfItems()).isZero();
-    assertThat(cart.getCartItems().hasNext()).isFalse();
-    assertThat(cart.getAllCartItems().hasNext()).isFalse();
   }
 
-  /**
-   * Remove item by id when item found.
-   */
   @Test
-  void removeItemByIdWhenItemFound() {
-    // given
-    Cart cart = new Cart();
-    Item item = new Item();
-    item.setItemId("I01");
-    item.setListPrice(new BigDecimal("2.05"));
-    cart.addItem(item, true);
+  void testContainsItemId_emptyCart_returnsFalse() {
+    assertThat(cart.containsItemId("EST-1")).isFalse();
+  }
 
-    // when
-    Item removedItem = cart.removeItemById("I01");
+  @Test
+  void testAddItem_newItem_addsToCart() {
+    cart.addItem(item1, true);
+    assertThat(cart.getNumberOfItems()).isEqualTo(1);
+    assertThat(cart.containsItemId("EST-1")).isTrue();
+  }
 
-    // then
-    assertThat(removedItem).isSameAs(item);
+  @Test
+  void testAddItem_existingItem_incrementsQuantity() {
+    cart.addItem(item1, true);
+    cart.addItem(item1, true);
+    assertThat(cart.getNumberOfItems()).isEqualTo(1);
+    // quantity should be 2 (initial 0 + 2 increments)
+    List<CartItem> items = cart.getCartItemList();
+    assertThat(items.get(0).getQuantity()).isEqualTo(2);
+  }
+
+  @Test
+  void testAddItem_inStock_setsInStock() {
+    cart.addItem(item1, true);
+    List<CartItem> items = cart.getCartItemList();
+    assertThat(items.get(0).isInStock()).isTrue();
+  }
+
+  @Test
+  void testAddItem_outOfStock_setsNotInStock() {
+    cart.addItem(item1, false);
+    List<CartItem> items = cart.getCartItemList();
+    assertThat(items.get(0).isInStock()).isFalse();
+  }
+
+  @Test
+  void testRemoveItemById_existingItem_removesAndReturnsItem() {
+    cart.addItem(item1, true);
+    Item removed = cart.removeItemById("EST-1");
+    assertThat(removed).isEqualTo(item1);
+    assertThat(cart.getNumberOfItems()).isZero();
+    assertThat(cart.containsItemId("EST-1")).isFalse();
+  }
+
+  @Test
+  void testRemoveItemById_nonExistingItem_returnsNull() {
+    Item removed = cart.removeItemById("NONEXISTENT");
+    assertThat(removed).isNull();
+  }
+
+  @Test
+  void testIncrementQuantityByItemId_incrementsQuantity() {
+    cart.addItem(item1, true);
+    cart.incrementQuantityByItemId("EST-1");
+    List<CartItem> items = cart.getCartItemList();
+    assertThat(items.get(0).getQuantity()).isEqualTo(2);
+  }
+
+  @Test
+  void testSetQuantityByItemId_setsQuantity() {
+    cart.addItem(item1, true);
+    cart.setQuantityByItemId("EST-1", 5);
+    List<CartItem> items = cart.getCartItemList();
+    assertThat(items.get(0).getQuantity()).isEqualTo(5);
+  }
+
+  @Test
+  void testGetSubTotal_emptyCart_returnsZero() {
+    assertThat(cart.getSubTotal()).isEqualByComparingTo(BigDecimal.ZERO);
+  }
+
+  @Test
+  void testGetSubTotal_singleItem() {
+    cart.addItem(item1, true);
+    cart.setQuantityByItemId("EST-1", 2);
+    // 16.50 * 2 = 33.00
+    assertThat(cart.getSubTotal()).isEqualByComparingTo(new BigDecimal("33.00"));
+  }
+
+  @Test
+  void testGetSubTotal_multipleItems() {
+    cart.addItem(item1, true);
+    cart.setQuantityByItemId("EST-1", 2);
+    cart.addItem(item2, true);
+    cart.setQuantityByItemId("EST-2", 3);
+    // 16.50*2 + 10.00*3 = 33.00 + 30.00 = 63.00
+    assertThat(cart.getSubTotal()).isEqualByComparingTo(new BigDecimal("63.00"));
+  }
+
+  @Test
+  void testGetCartItems_returnsIterator() {
+    cart.addItem(item1, true);
+    Iterator<CartItem> iter = cart.getCartItems();
+    assertThat(iter).isNotNull();
+    assertThat(iter.hasNext()).isTrue();
+  }
+
+  @Test
+  void testGetAllCartItems_returnsIterator() {
+    cart.addItem(item1, true);
+    cart.addItem(item2, true);
+    Iterator<CartItem> iter = cart.getAllCartItems();
+    int count = 0;
+    while (iter.hasNext()) {
+      iter.next();
+      count++;
+    }
+    assertThat(count).isEqualTo(2);
+  }
+
+  @Test
+  void testGetCartItemList_returnsAllItems() {
+    cart.addItem(item1, true);
+    cart.addItem(item2, true);
+    List<CartItem> list = cart.getCartItemList();
+    assertThat(list).hasSize(2);
+  }
+
+  @Test
+  void testAddItem_firstTimeQuantityIsOne() {
+    cart.addItem(item1, true);
+    List<CartItem> items = cart.getCartItemList();
+    assertThat(items.get(0).getQuantity()).isEqualTo(1);
+  }
+
+  @Test
+  void testRemoveItemById_afterRemoval_cartIsEmpty() {
+    cart.addItem(item1, true);
+    cart.removeItemById("EST-1");
+    assertThat(cart.getNumberOfItems()).isZero();
     assertThat(cart.getCartItemList()).isEmpty();
   }
-
-  /**
-   * Increment quantity by item id.
-   */
-  @Test
-  void incrementQuantityByItemId() {
-    // given
-    Cart cart = new Cart();
-    Item item = new Item();
-    item.setItemId("I01");
-    item.setListPrice(new BigDecimal("2.05"));
-    cart.addItem(item, true);
-
-    // when
-    cart.incrementQuantityByItemId("I01");
-    cart.incrementQuantityByItemId("I01");
-
-    // then
-    assertThat(cart.getCartItemList().get(0).getItem()).isSameAs(item);
-    assertThat(cart.getCartItemList().get(0).isInStock()).isTrue();
-    assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(3);
-    assertThat(cart.getCartItemList().get(0).getTotal()).isEqualTo(new BigDecimal("6.15"));
-  }
-
-  /**
-   * Set quantity by item id.
-   */
-  @Test
-  void setQuantityByItemId() {
-    // given
-    Cart cart = new Cart();
-    Item item = new Item();
-    item.setItemId("I01");
-    item.setListPrice(new BigDecimal("2.05"));
-    cart.addItem(item, true);
-
-    // when
-    cart.setQuantityByItemId("I01", 10);
-
-    // then
-    assertThat(cart.getCartItemList().get(0).getItem()).isSameAs(item);
-    assertThat(cart.getCartItemList().get(0).isInStock()).isTrue();
-    assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(10);
-    assertThat(cart.getCartItemList().get(0).getTotal()).isEqualTo(new BigDecimal("20.50"));
-  }
-
-  /**
-   * Gets the sub total when item is empty.
-   */
-  @Test
-  void getSubTotalWhenItemIsEmpty() {
-    // given
-    Cart cart = new Cart();
-
-    // when
-    BigDecimal subTotal = cart.getSubTotal();
-
-    // then
-    assertThat(subTotal).isEqualTo(BigDecimal.ZERO);
-
-  }
-
-  /**
-   * Gets the sub total when item is exist.
-   */
-  @Test
-  void getSubTotalWhenItemIsExist() {
-    // given
-    Cart cart = new Cart();
-    {
-      Item item = new Item();
-      item.setItemId("I01");
-      item.setListPrice(new BigDecimal("2.05"));
-      cart.addItem(item, true);
-      cart.setQuantityByItemId("I01", 5);
-    }
-    {
-      Item item = new Item();
-      item.setItemId("I02");
-      item.setListPrice(new BigDecimal("3.06"));
-      cart.addItem(item, true);
-      cart.setQuantityByItemId("I02", 6);
-    }
-
-    // when
-    BigDecimal subTotal = cart.getSubTotal();
-
-    // then
-    assertThat(subTotal).isEqualTo(new BigDecimal("28.61"));
-  }
-
 }

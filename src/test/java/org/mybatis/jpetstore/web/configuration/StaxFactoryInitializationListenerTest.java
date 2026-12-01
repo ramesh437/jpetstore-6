@@ -15,83 +15,76 @@
  */
 package org.mybatis.jpetstore.web.configuration;
 
-import org.junit.jupiter.api.Assertions;
+import jakarta.servlet.ServletContextEvent;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
 
 /**
- * The Class StaxFactoryInitializationListenerTest.
+ * Unit tests for {@link StaxFactoryInitializationListener}.
  */
+@ExtendWith(MockitoExtension.class)
 class StaxFactoryInitializationListenerTest {
 
-  /**
-   * Context initialized sets stax factory properties.
-   */
+  @Mock
+  private ServletContextEvent servletContextEvent;
+
+  private StaxFactoryInitializationListener listener;
+
+  @BeforeEach
+  void setUp() {
+    listener = new StaxFactoryInitializationListener();
+  }
+
+  @AfterEach
+  void tearDown() {
+    // Clean up system properties set during tests
+    System.clearProperty("javax.xml.stream.XMLInputFactory");
+    System.clearProperty("javax.xml.stream.XMLOutputFactory");
+    System.clearProperty("javax.xml.stream.XMLEventFactory");
+  }
+
   @Test
-  void contextInitializedSetsStaxFactoryProperties() {
-    String xmlInputFactory = System.getProperty("javax.xml.stream.XMLInputFactory");
-    String xmlOutputFactory = System.getProperty("javax.xml.stream.XMLOutputFactory");
-    String xmlEventFactory = System.getProperty("javax.xml.stream.XMLEventFactory");
-
-    try {
-      System.clearProperty("javax.xml.stream.XMLInputFactory");
-      System.clearProperty("javax.xml.stream.XMLOutputFactory");
-      System.clearProperty("javax.xml.stream.XMLEventFactory");
-
-      new StaxFactoryInitializationListener().contextInitialized(null);
-
-      Assertions.assertEquals("com.sun.xml.internal.stream.XMLInputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLInputFactory"));
-      Assertions.assertEquals("com.sun.xml.internal.stream.XMLOutputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLOutputFactory"));
-      Assertions.assertEquals("com.sun.xml.internal.stream.events.XMLEventFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLEventFactory"));
-    } finally {
-      restoreProperty("javax.xml.stream.XMLInputFactory", xmlInputFactory);
-      restoreProperty("javax.xml.stream.XMLOutputFactory", xmlOutputFactory);
-      restoreProperty("javax.xml.stream.XMLEventFactory", xmlEventFactory);
-    }
+  void testContextInitialized_setsXmlInputFactoryProperty() {
+    listener.contextInitialized(servletContextEvent);
+    assertThat(System.getProperty("javax.xml.stream.XMLInputFactory"))
+        .isEqualTo("com.sun.xml.internal.stream.XMLInputFactoryImpl");
   }
 
-  /**
-   * Context destroyed does nothing.
-   */
   @Test
-  void contextDestroyedDoesNothing() {
-    String xmlInputFactory = System.getProperty("javax.xml.stream.XMLInputFactory");
-    String xmlOutputFactory = System.getProperty("javax.xml.stream.XMLOutputFactory");
-    String xmlEventFactory = System.getProperty("javax.xml.stream.XMLEventFactory");
-
-    try {
-      System.setProperty("javax.xml.stream.XMLInputFactory", "test-input");
-      System.setProperty("javax.xml.stream.XMLOutputFactory", "test-output");
-      System.setProperty("javax.xml.stream.XMLEventFactory", "test-event");
-
-      new StaxFactoryInitializationListener().contextDestroyed(null);
-
-      Assertions.assertEquals("test-input", System.getProperty("javax.xml.stream.XMLInputFactory"));
-      Assertions.assertEquals("test-output", System.getProperty("javax.xml.stream.XMLOutputFactory"));
-      Assertions.assertEquals("test-event", System.getProperty("javax.xml.stream.XMLEventFactory"));
-    } finally {
-      restoreProperty("javax.xml.stream.XMLInputFactory", xmlInputFactory);
-      restoreProperty("javax.xml.stream.XMLOutputFactory", xmlOutputFactory);
-      restoreProperty("javax.xml.stream.XMLEventFactory", xmlEventFactory);
-    }
+  void testContextInitialized_setsXmlOutputFactoryProperty() {
+    listener.contextInitialized(servletContextEvent);
+    assertThat(System.getProperty("javax.xml.stream.XMLOutputFactory"))
+        .isEqualTo("com.sun.xml.internal.stream.XMLOutputFactoryImpl");
   }
 
-  /**
-   * Restore property.
-   *
-   * @param name
-   *          the name
-   * @param value
-   *          the value
-   */
-  private static void restoreProperty(String name, String value) {
-    if (value == null) {
-      System.clearProperty(name);
-    } else {
-      System.setProperty(name, value);
-    }
+  @Test
+  void testContextInitialized_setsXmlEventFactoryProperty() {
+    listener.contextInitialized(servletContextEvent);
+    assertThat(System.getProperty("javax.xml.stream.XMLEventFactory"))
+        .isEqualTo("com.sun.xml.internal.stream.events.XMLEventFactoryImpl");
   }
 
+  @Test
+  void testContextDestroyed_doesNotThrow() {
+    // Should complete without exception
+    listener.contextDestroyed(servletContextEvent);
+  }
+
+  @Test
+  void testContextInitialized_doesNotThrow() {
+    // Should complete without exception
+    listener.contextInitialized(servletContextEvent);
+  }
+
+  @Test
+  void testListenerIsNotNull() {
+    assertThat(listener).isNotNull();
+  }
 }

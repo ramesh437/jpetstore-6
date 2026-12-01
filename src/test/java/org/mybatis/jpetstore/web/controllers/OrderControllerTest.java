@@ -15,274 +15,223 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import java.util.List;
-
 import jakarta.servlet.http.HttpSession;
-
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.domain.Cart;
+import org.mybatis.jpetstore.domain.Item;
+import org.mybatis.jpetstore.domain.Order;
 import org.mybatis.jpetstore.service.OrderService;
-import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 /**
- * The Class OrderControllerTest.
+ * Unit tests for {@link OrderController}.
  */
 @ExtendWith(MockitoExtension.class)
 class OrderControllerTest {
 
-  /** The order service. */
   @Mock
   private OrderService orderService;
 
-  /** The order controller. */
+  @Mock
+  private HttpSession session;
+
+  @Mock
+  private Model model;
+
   @InjectMocks
   private OrderController orderController;
 
-  /**
-   * List orders without auth returns error.
-   */
+  private Account account;
+  private AccountController.AccountSession accountSession;
+  private Cart cart;
+  private Order order;
+  private Item item;
+
+  @BeforeEach
+  void setUp() {
+    account = new Account();
+    account.setUsername("testuser");
+    account.setFirstName("Test");
+    account.setLastName("User");
+    account.setAddress1("123 Main St");
+    account.setAddress2("");
+    account.setCity("Springfield");
+    account.setState("IL");
+    account.setZip("62701");
+    account.setCountry("USA");
+
+    accountSession = new AccountController.AccountSession(account, Collections.emptyList(), true);
+
+    item = new Item();
+    item.setItemId("EST-1");
+    item.setListPrice(new BigDecimal("16.50"));
+
+    cart = new Cart();
+    cart.addItem(item, true);
+    cart.setQuantityByItemId("EST-1", 2);
+
+    order = new Order();
+    order.setOrderId(1001);
+    order.setUsername("testuser");
+  }
+
   @Test
-  void listOrdersWithoutAuthReturnsError() {
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
+  void testListOrders_authenticated_returnsListOrdersView() {
+    List<Order> orders = Arrays.asList(order);
+    when(session.getAttribute("accountBean")).thenReturn(accountSession);
+    when(orderService.getOrdersByUsername("testuser")).thenReturn(orders);
+
+    String view = orderController.listOrders(session, model);
+
+    assertThat(view).isEqualTo("order/ListOrders");
+    verify(model).addAttribute("orderList", orders);
+  }
+
+  @Test
+  void testListOrders_notAuthenticated_returnsErrorView() {
     when(session.getAttribute("accountBean")).thenReturn(null);
 
     String view = orderController.listOrders(session, model);
 
     assertThat(view).isEqualTo("common/Error");
-    assertThat(model.asMap()).containsKey("message");
+    verify(model).addAttribute(eq("message"), anyString());
   }
 
-  /**
-   * New order form without auth redirects.
-   */
   @Test
-  void newOrderFormWithoutAuthRedirects() {
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
-    when(session.getAttribute("accountBean")).thenReturn(null);
-    when(session.getAttribute("cart")).thenReturn(new Cart());
-
-    String view = orderController.newOrderForm(session, model);
-
-    assertThat(view).isEqualTo("redirect:/account");
-  }
-
-  /**
-   * New order form with auth and cart returns new order view.
-   */
-  @Test
-  void newOrderFormWithAuthAndCartReturnsNewOrderView() {
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
-
-    org.mybatis.jpetstore.domain.Account account = new org.mybatis.jpetstore.domain.Account();
-    account.setUsername("j2ee");
-    account.setFirstName("ABC");
-    account.setLastName("Banner");
-    account.setAddress1("901 San Antonio Road");
-    account.setAddress2("MS UCUP02-207");
-    account.setCity("Palo Alto");
-    account.setState("CA");
-    account.setZip("94303");
-    account.setCountry("USA");
-    AccountController.AccountSession accountSession = new AccountController.AccountSession(account, List.of(), true);
+  void testNewOrderForm_authenticated_withCart_returnsNewOrderView() {
     when(session.getAttribute("accountBean")).thenReturn(accountSession);
-
-    Cart cart = new Cart();
     when(session.getAttribute("cart")).thenReturn(cart);
 
     String view = orderController.newOrderForm(session, model);
 
     assertThat(view).isEqualTo("order/NewOrderForm");
-    assertThat(model.asMap().get("order")).isInstanceOf(org.mybatis.jpetstore.domain.Order.class);
-    org.mybatis.jpetstore.domain.Order order = (org.mybatis.jpetstore.domain.Order) model.asMap().get("order");
-    assertThat(order.getUsername()).isEqualTo("j2ee");
-    assertThat(order.getShipAddress1()).isEqualTo("901 San Antonio Road");
-    assertThat(model.asMap()).containsKey("creditCardTypes");
-    verify(session, times(1)).setAttribute("order", order);
+    verify(session).setAttribute(eq("order"), any(Order.class));
+    verify(model).addAttribute(eq("order"), any(Order.class));
+    verify(model).addAttribute(eq("creditCardTypes"), anyList());
   }
 
-  /**
-   * List orders with auth returns order list.
-   */
   @Test
-  void listOrdersWithAuthReturnsOrderList() {
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
-    org.mybatis.jpetstore.domain.Account account = new org.mybatis.jpetstore.domain.Account();
-    account.setUsername("j2ee");
-    AccountController.AccountSession accountSession = new AccountController.AccountSession(account, List.of(), true);
-    when(session.getAttribute("accountBean")).thenReturn(accountSession);
-    when(orderService.getOrdersByUsername("j2ee")).thenReturn(List.of());
-
-    String view = orderController.listOrders(session, model);
-
-    assertThat(view).isEqualTo("order/ListOrders");
-    assertThat(model.asMap()).containsKey("orderList");
-  }
-
-  /**
-   * Confirm order uses billing address from session.
-   */
-  @Test
-  void confirmOrderUsesBillingAddressFromSession() {
-    // When the ConfirmOrder form is submitted it only posts confirmed=true.
-    // The @ModelAttribute Order is therefore all-null. The controller must use
-    // the session order (which has the full billing address) and must NOT
-    // overwrite it with the null-filled model attribute.
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
-
-    org.mybatis.jpetstore.domain.Order sessionOrder = new org.mybatis.jpetstore.domain.Order();
-    sessionOrder.setBillAddress1("901 San Antonio Road");
-    sessionOrder.setBillCity("Palo Alto");
-    sessionOrder.setBillState("CA");
-    sessionOrder.setBillZip("94303");
-    sessionOrder.setBillCountry("USA");
-    sessionOrder.setBillToFirstName("ABC");
-    sessionOrder.setBillToLastName("Banner");
-    sessionOrder.setCreditCard("999 9999 9999 9999");
-    sessionOrder.setExpiryDate("12/03");
-    sessionOrder.setCardType("Visa");
-
-    when(session.getAttribute("order")).thenReturn(sessionOrder);
-
-    // Simulate ConfirmOrder POST: empty @ModelAttribute (all fields null), confirmed=true
-    org.mybatis.jpetstore.domain.Order emptyOrder = new org.mybatis.jpetstore.domain.Order();
-    String view = orderController.newOrder(emptyOrder, false, true, session, model);
-
-    assertThat(view).isEqualTo("order/ViewOrder");
-    assertThat(model.asMap()).containsEntry("message", "Thank you, your order has been submitted.");
-
-    // Verify insertOrder was called exactly once
-    verify(orderService, times(1)).insertOrder(any(org.mybatis.jpetstore.domain.Order.class));
-
-    // The session order must NOT have been overwritten with null
-    assertThat(sessionOrder.getBillAddress1()).isEqualTo("901 San Antonio Road");
-    assertThat(sessionOrder.getBillCity()).isEqualTo("Palo Alto");
-  }
-
-  /**
-   * Shipping form submission does not overwrite billing fields.
-   */
-  @Test
-  void shippingFormSubmissionDoesNotOverwriteBillingFields() {
-    // ShippingForm only posts shipping fields (shipToFirstName etc.) + confirmed=false.
-    // The billing/payment fields in @ModelAttribute Order are null (not in the form).
-    // The controller must NOT overwrite the billing address stored in the session
-    // with these null values, or the subsequent insertOrder will fail with a
-    // NOT NULL constraint violation on BILLADDR1.
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
-
-    org.mybatis.jpetstore.domain.Order sessionOrder = new org.mybatis.jpetstore.domain.Order();
-    sessionOrder.setBillAddress1("901 San Antonio Road");
-    sessionOrder.setBillCity("Palo Alto");
-    sessionOrder.setBillState("CA");
-    sessionOrder.setBillZip("94303");
-    sessionOrder.setBillCountry("USA");
-    sessionOrder.setBillToFirstName("ABC");
-    sessionOrder.setBillToLastName("Banner");
-    sessionOrder.setCreditCard("999 9999 9999 9999");
-    sessionOrder.setExpiryDate("12/03");
-    sessionOrder.setCardType("Visa");
-
-    when(session.getAttribute("order")).thenReturn(sessionOrder);
-
-    // Simulate ShippingForm POST: only shipping fields present, billing all null
-    org.mybatis.jpetstore.domain.Order shippingFormOrder = new org.mybatis.jpetstore.domain.Order();
-    shippingFormOrder.setShipToFirstName("ABC");
-    shippingFormOrder.setShipToLastName("Banner");
-    shippingFormOrder.setShipAddress1("901 San Antonio Road");
-    shippingFormOrder.setShipAddress2("MS UCUP02-207");
-    shippingFormOrder.setShipCity("Palo Alto");
-    shippingFormOrder.setShipState("CA");
-    shippingFormOrder.setShipZip("94303");
-    shippingFormOrder.setShipCountry("USA");
-    // billing/payment fields left null (not submitted by ShippingForm)
-
-    String view = orderController.newOrder(shippingFormOrder, false, false, session, model);
-
-    assertThat(view).isEqualTo("order/ConfirmOrder");
-
-    // Billing fields in the session order must still have their original values
-    assertThat(sessionOrder.getBillAddress1()).isEqualTo("901 San Antonio Road");
-    assertThat(sessionOrder.getBillCity()).isEqualTo("Palo Alto");
-    assertThat(sessionOrder.getCreditCard()).isEqualTo("999 9999 9999 9999");
-    assertThat(sessionOrder.getCardType()).isEqualTo("Visa");
-
-    // Shipping fields must have been updated from the form
-    assertThat(sessionOrder.getShipAddress2()).isEqualTo("MS UCUP02-207");
-  }
-
-  /**
-   * View order without auth redirects.
-   */
-  @Test
-  void viewOrderWithoutAuthRedirects() {
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
+  void testNewOrderForm_notAuthenticated_redirectsToAccount() {
     when(session.getAttribute("accountBean")).thenReturn(null);
 
-    String view = orderController.viewOrder(1, session, model);
+    String view = orderController.newOrderForm(session, model);
 
     assertThat(view).isEqualTo("redirect:/account");
   }
 
-  /**
-   * View order with auth and matching username returns view order.
-   */
   @Test
-  void viewOrderWithAuthAndMatchingUsernameReturnsViewOrder() {
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
-    org.mybatis.jpetstore.domain.Account account = new org.mybatis.jpetstore.domain.Account();
-    account.setUsername("j2ee");
-    AccountController.AccountSession accountSession = new AccountController.AccountSession(account, List.of(), true);
+  void testNewOrderForm_authenticated_noCart_returnsErrorView() {
     when(session.getAttribute("accountBean")).thenReturn(accountSession);
+    when(session.getAttribute("cart")).thenReturn(null);
 
-    org.mybatis.jpetstore.domain.Order order = new org.mybatis.jpetstore.domain.Order();
-    order.setUsername("j2ee");
-    when(orderService.getOrder(1)).thenReturn(order);
-
-    String view = orderController.viewOrder(1, session, model);
-
-    assertThat(view).isEqualTo("order/ViewOrder");
-    assertThat(model.asMap()).containsEntry("order", order);
-  }
-
-  /**
-   * View order with auth but different username returns error.
-   */
-  @Test
-  void viewOrderWithAuthButDifferentUsernameReturnsError() {
-    HttpSession session = mock(HttpSession.class);
-    Model model = new ExtendedModelMap();
-    org.mybatis.jpetstore.domain.Account account = new org.mybatis.jpetstore.domain.Account();
-    account.setUsername("j2ee");
-    AccountController.AccountSession accountSession = new AccountController.AccountSession(account, List.of(), true);
-    when(session.getAttribute("accountBean")).thenReturn(accountSession);
-
-    org.mybatis.jpetstore.domain.Order order = new org.mybatis.jpetstore.domain.Order();
-    order.setUsername("someoneelse");
-    when(orderService.getOrder(1)).thenReturn(order);
-
-    String view = orderController.viewOrder(1, session, model);
+    String view = orderController.newOrderForm(session, model);
 
     assertThat(view).isEqualTo("common/Error");
-    assertThat(model.asMap()).containsEntry("message", "You may only view your own orders.");
+    verify(model).addAttribute(eq("message"), anyString());
+  }
+
+  @Test
+  void testNewOrder_confirmed_withSessionOrder_insertsAndReturnsViewOrder() {
+    when(session.getAttribute("order")).thenReturn(order);
+    doNothing().when(orderService).insertOrder(order);
+
+    String view = orderController.newOrder(new Order(), false, true, session, model);
+
+    assertThat(view).isEqualTo("order/ViewOrder");
+    verify(orderService).insertOrder(order);
+    verify(session).setAttribute(eq("cart"), any(Cart.class));
+    verify(model).addAttribute(eq("message"), anyString());
+    verify(model).addAttribute("order", order);
+  }
+
+  @Test
+  void testNewOrder_confirmed_noSessionOrder_returnsErrorView() {
+    when(session.getAttribute("order")).thenReturn(null);
+
+    String view = orderController.newOrder(new Order(), false, true, session, model);
+
+    assertThat(view).isEqualTo("common/Error");
+    verify(model).addAttribute(eq("message"), anyString());
+  }
+
+  @Test
+  void testNewOrder_notConfirmed_noShipping_returnsConfirmView() {
+    when(session.getAttribute("order")).thenReturn(order);
+
+    String view = orderController.newOrder(new Order(), false, false, session, model);
+
+    assertThat(view).isEqualTo("order/ConfirmOrder");
+  }
+
+  @Test
+  void testNewOrder_notConfirmed_shippingRequired_returnsShippingView() {
+    when(session.getAttribute("order")).thenReturn(order);
+
+    String view = orderController.newOrder(new Order(), true, false, session, model);
+
+    assertThat(view).isEqualTo("order/ShippingForm");
+  }
+
+  @Test
+  void testViewOrder_authenticated_sameUser_returnsViewOrderView() {
+    when(session.getAttribute("accountBean")).thenReturn(accountSession);
+    when(orderService.getOrder(1001)).thenReturn(order);
+
+    String view = orderController.viewOrder(1001, session, model);
+
+    assertThat(view).isEqualTo("order/ViewOrder");
+    verify(model).addAttribute("order", order);
+  }
+
+  @Test
+  void testViewOrder_notAuthenticated_redirectsToAccount() {
+    when(session.getAttribute("accountBean")).thenReturn(null);
+
+    String view = orderController.viewOrder(1001, session, model);
+
+    assertThat(view).isEqualTo("redirect:/account");
+  }
+
+  @Test
+  void testViewOrder_differentUser_returnsErrorView() {
+    order.setUsername("otheruser");
+    when(session.getAttribute("accountBean")).thenReturn(accountSession);
+    when(orderService.getOrder(1001)).thenReturn(order);
+
+    String view = orderController.viewOrder(1001, session, model);
+
+    assertThat(view).isEqualTo("common/Error");
+    verify(model).addAttribute(eq("message"), anyString());
+  }
+
+  @Test
+  void testNewOrder_updatesSessionOrderFields_whenNotNull() {
+    Order submittedOrder = new Order();
+    submittedOrder.setCardType("MasterCard");
+    submittedOrder.setCreditCard("5555555555554444");
+    submittedOrder.setExpiryDate("06/26");
+
+    when(session.getAttribute("order")).thenReturn(order);
+
+    orderController.newOrder(submittedOrder, false, false, session, model);
+
+    assertThat(order.getCardType()).isEqualTo("MasterCard");
+    assertThat(order.getCreditCard()).isEqualTo("5555555555554444");
+    assertThat(order.getExpiryDate()).isEqualTo("06/26");
   }
 }

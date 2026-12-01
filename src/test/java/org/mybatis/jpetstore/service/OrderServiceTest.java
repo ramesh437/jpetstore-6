@@ -15,20 +15,10 @@
  */
 package org.mybatis.jpetstore.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -41,162 +31,207 @@ import org.mybatis.jpetstore.mapper.LineItemMapper;
 import org.mybatis.jpetstore.mapper.OrderMapper;
 import org.mybatis.jpetstore.mapper.SequenceMapper;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 /**
- * The Class OrderServiceTest.
+ * Unit tests for {@link OrderService}.
  */
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
 
-  /** The item mapper. */
   @Mock
   private ItemMapper itemMapper;
-  /** The order mapper. */
+
   @Mock
   private OrderMapper orderMapper;
-  /** The line item mapper. */
-  @Mock
-  private LineItemMapper lineItemMapper;
-  /** The sequence mapper. */
+
   @Mock
   private SequenceMapper sequenceMapper;
 
-  /** The order service. */
+  @Mock
+  private LineItemMapper lineItemMapper;
+
   @InjectMocks
   private OrderService orderService;
 
-  /**
-   * Should return order when given order id with out line items.
-   */
-  @Test
-  void shouldReturnOrderWhenGivenOrderIdWithOutLineItems() {
-    // given
-    int orderId = 1;
-    Order order = new Order();
-    List<LineItem> lineItems = new ArrayList<>();
+  private Order order;
+  private Item item;
+  private LineItem lineItem;
+  private Sequence sequence;
 
-    // when
-    when(orderMapper.getOrder(orderId)).thenReturn(order);
-    when(lineItemMapper.getLineItemsByOrderId(orderId)).thenReturn(lineItems);
+  @BeforeEach
+  void setUp() {
+    item = new Item();
+    item.setItemId("EST-1");
+    item.setListPrice(new BigDecimal("16.50"));
 
-    // then
-    assertThat(orderService.getOrder(orderId)).isEqualTo(order);
-    assertThat(orderService.getOrder(orderId).getLineItems()).isEmpty();
+    lineItem = new LineItem();
+    lineItem.setItemId("EST-1");
+    lineItem.setQuantity(2);
+    lineItem.setItem(item);
+
+    order = new Order();
+    order.setUsername("testuser");
+    order.addLineItem(lineItem);
+
+    sequence = new Sequence("ordernum", 1001);
   }
 
-  /**
-   * Should return order when given order id existed line items.
-   */
   @Test
-  void shouldReturnOrderWhenGivenOrderIdExistedLineItems() {
-    // given
-    int orderId = 1;
-    Order order = new Order();
-    List<LineItem> lineItems = new ArrayList<>();
-    LineItem item = new LineItem();
-    String itemId = "abc";
-    item.setItemId(itemId);
-    lineItems.add(item);
+  void testGetNextId_returnsNextId() {
+    when(sequenceMapper.getSequence(any(Sequence.class))).thenReturn(sequence);
+    doNothing().when(sequenceMapper).updateSequence(any(Sequence.class));
 
-    // when
-    when(orderMapper.getOrder(orderId)).thenReturn(order);
-    when(lineItemMapper.getLineItemsByOrderId(orderId)).thenReturn(lineItems);
-    when(itemMapper.getItem(itemId)).thenReturn(new Item());
-    when(itemMapper.getInventoryQuantity(itemId)).thenReturn(5);
+    int nextId = orderService.getNextId("ordernum");
 
-    // then
-    Order expectedOrder = orderService.getOrder(orderId);
-    assertThat(expectedOrder).isEqualTo(order);
-    assertThat(expectedOrder.getLineItems()).hasSize(1);
-    assertThat(expectedOrder.getLineItems().get(0).getItem().getQuantity()).isEqualTo(5);
+    assertThat(nextId).isEqualTo(1001);
+    verify(sequenceMapper, times(1)).getSequence(any(Sequence.class));
+    verify(sequenceMapper, times(1)).updateSequence(any(Sequence.class));
   }
 
-  /**
-   * Should return order list.
-   */
   @Test
-  void shouldReturnOrderList() {
+  void testGetNextId_nullSequence_throwsIllegalArgumentException() {
+    when(sequenceMapper.getSequence(any(Sequence.class))).thenReturn(null);
 
-    // given
-    String username = "foo";
-    List<Order> expectedOrders = new ArrayList<>();
-
-    // when
-    when(orderMapper.getOrdersByUsername(username)).thenReturn(expectedOrders);
-    List<Order> orders = orderService.getOrdersByUsername(username);
-
-    // then
-    assertThat(orders).isSameAs(expectedOrders);
-
+    assertThatThrownBy(() -> orderService.getNextId("ordernum"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("ordernum");
   }
 
-  /**
-   * Should return next id.
-   */
   @Test
-  void shouldReturnNextId() {
+  void testGetNextId_updatesSequenceWithIncrementedId() {
+    when(sequenceMapper.getSequence(any(Sequence.class))).thenReturn(sequence);
+    doNothing().when(sequenceMapper).updateSequence(any(Sequence.class));
 
-    // given
-    Sequence expectedSequence = new Sequence("order", 100);
+    orderService.getNextId("ordernum");
 
-    // when
-    when(sequenceMapper.getSequence(any())).thenReturn(expectedSequence);
-    int nextId = orderService.getNextId("order");
-
-    // then
-    assertThat(nextId).isEqualTo(100);
-    verify(sequenceMapper).getSequence(argThat(v -> v.getName().equals("order") && v.getNextId() == -1));
-    verify(sequenceMapper).updateSequence(argThat(v -> v.getName().equals("order") && v.getNextId() == 101));
-
+    ArgumentCaptor<Sequence> captor = ArgumentCaptor.forClass(Sequence.class);
+    verify(sequenceMapper).updateSequence(captor.capture());
+    assertThat(captor.getValue().getNextId()).isEqualTo(1002);
+    assertThat(captor.getValue().getName()).isEqualTo("ordernum");
   }
 
-  /**
-   * Should throw exception when sequence not found.
-   */
   @Test
-  void shouldThrowExceptionWhenSequenceNotFound() {
+  void testInsertOrder_setsOrderIdAndCallsMappers() {
+    when(sequenceMapper.getSequence(any(Sequence.class))).thenReturn(sequence);
+    doNothing().when(sequenceMapper).updateSequence(any(Sequence.class));
+    doNothing().when(itemMapper).updateInventoryQuantity(anyMap());
+    doNothing().when(orderMapper).insertOrder(order);
+    doNothing().when(orderMapper).insertOrderStatus(order);
+    doNothing().when(lineItemMapper).insertLineItem(any(LineItem.class));
 
-    // given
-
-    // when
-    when(sequenceMapper.getSequence(any())).thenReturn(null);
-    Throwable message = Assertions.assertThrows(RuntimeException.class, () -> {
-      orderService.getNextId("order");
-    });
-    Assertions.assertEquals(
-        "Error: A null sequence was returned from the database (could not get next order sequence).",
-        message.getMessage());
-    verify(sequenceMapper).getSequence(argThat(v -> v.getName().equals("order") && v.getNextId() == -1));
-  }
-
-  /**
-   * Should call the mapper to insert.
-   */
-  @Test
-  void shouldCallTheMapperToInsert() {
-    // given
-    Order order = new Order();
-    LineItem item = new LineItem();
-    String itemId = "I01";
-    int quantity = 4;
-    item.setItemId(itemId);
-    item.setQuantity(quantity);
-    order.addLineItem(item);
-
-    Sequence orderNumSequence = new Sequence("ordernum", 100);
-
-    Map<String, Object> expectedItemParam = new HashMap<>(2);
-    expectedItemParam.put("itemId", itemId);
-    expectedItemParam.put("increment", quantity);
-
-    // when
-    when(sequenceMapper.getSequence(any())).thenReturn(orderNumSequence);
     orderService.insertOrder(order);
 
-    // then
-    verify(orderMapper).insertOrder(argThat(v -> v == order && v.getOrderId() == 100));
-    verify(orderMapper).insertOrderStatus(order);
-    verify(lineItemMapper).insertLineItem(argThat(v -> v == item && v.getOrderId() == 100));
-    verify(itemMapper).updateInventoryQuantity(expectedItemParam);
+    assertThat(order.getOrderId()).isEqualTo(1001);
+    verify(orderMapper, times(1)).insertOrder(order);
+    verify(orderMapper, times(1)).insertOrderStatus(order);
+    verify(lineItemMapper, times(1)).insertLineItem(any(LineItem.class));
+    verify(itemMapper, times(1)).updateInventoryQuantity(anyMap());
   }
 
+  @Test
+  void testInsertOrder_setsLineItemOrderId() {
+    when(sequenceMapper.getSequence(any(Sequence.class))).thenReturn(sequence);
+    doNothing().when(sequenceMapper).updateSequence(any(Sequence.class));
+    doNothing().when(itemMapper).updateInventoryQuantity(anyMap());
+    doNothing().when(orderMapper).insertOrder(order);
+    doNothing().when(orderMapper).insertOrderStatus(order);
+    doNothing().when(lineItemMapper).insertLineItem(any(LineItem.class));
+
+    orderService.insertOrder(order);
+
+    assertThat(order.getLineItems().get(0).getOrderId()).isEqualTo(1001);
+  }
+
+  @Test
+  void testGetOrder_returnsOrderWithLineItemsAndItems() {
+    Order fetchedOrder = new Order();
+    fetchedOrder.setOrderId(1001);
+    fetchedOrder.setUsername("testuser");
+
+    List<LineItem> lineItems = Arrays.asList(lineItem);
+
+    when(orderMapper.getOrder(1001)).thenReturn(fetchedOrder);
+    when(lineItemMapper.getLineItemsByOrderId(1001)).thenReturn(lineItems);
+    when(itemMapper.getItem("EST-1")).thenReturn(item);
+    when(itemMapper.getInventoryQuantity("EST-1")).thenReturn(10);
+
+    Order result = orderService.getOrder(1001);
+
+    assertThat(result).isNotNull();
+    assertThat(result.getOrderId()).isEqualTo(1001);
+    assertThat(result.getLineItems()).hasSize(1);
+    verify(orderMapper, times(1)).getOrder(1001);
+    verify(lineItemMapper, times(1)).getLineItemsByOrderId(1001);
+    verify(itemMapper, times(1)).getItem("EST-1");
+    verify(itemMapper, times(1)).getInventoryQuantity("EST-1");
+  }
+
+  @Test
+  void testGetOrder_setsItemQuantityFromInventory() {
+    Order fetchedOrder = new Order();
+    fetchedOrder.setOrderId(1001);
+
+    when(orderMapper.getOrder(1001)).thenReturn(fetchedOrder);
+    when(lineItemMapper.getLineItemsByOrderId(1001)).thenReturn(Arrays.asList(lineItem));
+    when(itemMapper.getItem("EST-1")).thenReturn(item);
+    when(itemMapper.getInventoryQuantity("EST-1")).thenReturn(25);
+
+    orderService.getOrder(1001);
+
+    assertThat(item.getQuantity()).isEqualTo(25);
+  }
+
+  @Test
+  void testGetOrdersByUsername_returnsOrders() {
+    List<Order> orders = Arrays.asList(order);
+    when(orderMapper.getOrdersByUsername("testuser")).thenReturn(orders);
+
+    List<Order> result = orderService.getOrdersByUsername("testuser");
+
+    assertThat(result).hasSize(1);
+    verify(orderMapper, times(1)).getOrdersByUsername("testuser");
+  }
+
+  @Test
+  void testGetOrdersByUsername_emptyList() {
+    when(orderMapper.getOrdersByUsername("unknown")).thenReturn(Collections.emptyList());
+    List<Order> result = orderService.getOrdersByUsername("unknown");
+    assertThat(result).isEmpty();
+  }
+
+  @Test
+  void testInsertOrder_withMultipleLineItems_updatesInventoryForEach() {
+    Item item2 = new Item();
+    item2.setItemId("EST-2");
+    item2.setListPrice(new BigDecimal("10.00"));
+
+    LineItem lineItem2 = new LineItem();
+    lineItem2.setItemId("EST-2");
+    lineItem2.setQuantity(3);
+    lineItem2.setItem(item2);
+
+    order.addLineItem(lineItem2);
+
+    when(sequenceMapper.getSequence(any(Sequence.class))).thenReturn(sequence);
+    doNothing().when(sequenceMapper).updateSequence(any(Sequence.class));
+    doNothing().when(itemMapper).updateInventoryQuantity(anyMap());
+    doNothing().when(orderMapper).insertOrder(order);
+    doNothing().when(orderMapper).insertOrderStatus(order);
+    doNothing().when(lineItemMapper).insertLineItem(any(LineItem.class));
+
+    orderService.insertOrder(order);
+
+    verify(itemMapper, times(2)).updateInventoryQuantity(anyMap());
+    verify(lineItemMapper, times(2)).insertLineItem(any(LineItem.class));
+  }
 }

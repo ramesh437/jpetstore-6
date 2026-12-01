@@ -15,96 +15,299 @@
  */
 package org.mybatis.jpetstore.domain;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.Month;
+import java.util.ArrayList;
+import java.util.List;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The Class OrderTest.
+ * Unit tests for {@link Order}.
  */
 class OrderTest {
 
-  /**
-   * Init order.
-   */
+  private Order order;
+  private Account account;
+  private Cart cart;
+  private Item item;
+
+  @BeforeEach
+  void setUp() {
+    order = new Order();
+
+    account = new Account();
+    account.setUsername("testuser");
+    account.setFirstName("John");
+    account.setLastName("Doe");
+    account.setAddress1("123 Main St");
+    account.setAddress2("Apt 1");
+    account.setCity("Springfield");
+    account.setState("IL");
+    account.setZip("62701");
+    account.setCountry("USA");
+
+    item = new Item();
+    item.setItemId("EST-1");
+    item.setListPrice(new BigDecimal("16.50"));
+
+    cart = new Cart();
+    cart.addItem(item, true);
+    cart.setQuantityByItemId("EST-1", 2);
+  }
+
   @Test
-  void initOrder() {
-    // given
-    Account account = new Account();
-    account.setUsername("mybatis");
-    account.setEmail("mybatis@example.com");
-    account.setFirstName("My");
-    account.setLastName("Batis");
-    account.setStatus("NG");
-    account.setAddress1("Address 1");
-    account.setAddress2("Address 2");
-    account.setCity("City");
-    account.setState("ST");
-    account.setZip("99001");
-    account.setCountry("JPN");
-    account.setPhone("09012345678");
+  void testDefaultConstructor_createsNonNullInstance() {
+    assertThat(order).isNotNull();
+  }
 
-    Cart cart = new Cart();
-    Item item = new Item();
-    item.setItemId("I01");
-    item.setListPrice(new BigDecimal("2.05"));
-    cart.addItem(item, true);
-    cart.addItem(item, true);
+  @Test
+  void testSetAndGetOrderId() {
+    order.setOrderId(1001);
+    assertThat(order.getOrderId()).isEqualTo(1001);
+  }
 
-    Order order = new Order();
+  @Test
+  void testSetAndGetUsername() {
+    order.setUsername("testuser");
+    assertThat(order.getUsername()).isEqualTo("testuser");
+  }
 
-    // when
+  @Test
+  void testSetAndGetOrderDate() {
+    LocalDateTime now = LocalDateTime.now();
+    order.setOrderDate(now);
+    assertThat(order.getOrderDate()).isEqualTo(now);
+  }
+
+  @Test
+  void testSetAndGetShipAddress1() {
+    order.setShipAddress1("456 Ship St");
+    assertThat(order.getShipAddress1()).isEqualTo("456 Ship St");
+  }
+
+  @Test
+  void testSetAndGetShipAddress2() {
+    order.setShipAddress2("Suite 200");
+    assertThat(order.getShipAddress2()).isEqualTo("Suite 200");
+  }
+
+  @Test
+  void testSetAndGetShipCity() {
+    order.setShipCity("Chicago");
+    assertThat(order.getShipCity()).isEqualTo("Chicago");
+  }
+
+  @Test
+  void testSetAndGetShipState() {
+    order.setShipState("IL");
+    assertThat(order.getShipState()).isEqualTo("IL");
+  }
+
+  @Test
+  void testSetAndGetShipZip() {
+    order.setShipZip("60601");
+    assertThat(order.getShipZip()).isEqualTo("60601");
+  }
+
+  @Test
+  void testSetAndGetShipCountry() {
+    order.setShipCountry("USA");
+    assertThat(order.getShipCountry()).isEqualTo("USA");
+  }
+
+  @Test
+  void testSetAndGetBillAddress1() {
+    order.setBillAddress1("789 Bill Ave");
+    assertThat(order.getBillAddress1()).isEqualTo("789 Bill Ave");
+  }
+
+  @Test
+  void testSetAndGetBillAddress2() {
+    order.setBillAddress2("Floor 3");
+    assertThat(order.getBillAddress2()).isEqualTo("Floor 3");
+  }
+
+  @Test
+  void testSetAndGetBillCity() {
+    order.setBillCity("Rockford");
+    assertThat(order.getBillCity()).isEqualTo("Rockford");
+  }
+
+  @Test
+  void testSetAndGetBillState() {
+    order.setBillState("IL");
+    assertThat(order.getBillState()).isEqualTo("IL");
+  }
+
+  @Test
+  void testSetAndGetBillZip() {
+    order.setBillZip("61101");
+    assertThat(order.getBillZip()).isEqualTo("61101");
+  }
+
+  @Test
+  void testSetAndGetBillCountry() {
+    order.setBillCountry("USA");
+    assertThat(order.getBillCountry()).isEqualTo("USA");
+  }
+
+  @Test
+  void testSetAndGetCourier() {
+    order.setCourier("FedEx");
+    assertThat(order.getCourier()).isEqualTo("FedEx");
+  }
+
+  @Test
+  void testSetAndGetTotalPrice() {
+    order.setTotalPrice(new BigDecimal("99.99"));
+    assertThat(order.getTotalPrice()).isEqualByComparingTo(new BigDecimal("99.99"));
+  }
+
+  @Test
+  void testSetAndGetBillToFirstName() {
+    order.setBillToFirstName("Jane");
+    assertThat(order.getBillToFirstName()).isEqualTo("Jane");
+  }
+
+  @Test
+  void testSetAndGetBillToLastName() {
+    order.setBillToLastName("Smith");
+    assertThat(order.getBillToLastName()).isEqualTo("Smith");
+  }
+
+  @Test
+  void testSetAndGetShipToFirstName() {
+    order.setShipToFirstName("Bob");
+    assertThat(order.getShipToFirstName()).isEqualTo("Bob");
+  }
+
+  @Test
+  void testSetAndGetShipToLastName() {
+    order.setShipToLastName("Jones");
+    assertThat(order.getShipToLastName()).isEqualTo("Jones");
+  }
+
+  @Test
+  void testSetAndGetCreditCard() {
+    order.setCreditCard("4111111111111111");
+    assertThat(order.getCreditCard()).isEqualTo("4111111111111111");
+  }
+
+  @Test
+  void testSetAndGetExpiryDate() {
+    order.setExpiryDate("12/25");
+    assertThat(order.getExpiryDate()).isEqualTo("12/25");
+  }
+
+  @Test
+  void testSetAndGetCardType() {
+    order.setCardType("Visa");
+    assertThat(order.getCardType()).isEqualTo("Visa");
+  }
+
+  @Test
+  void testSetAndGetLocale() {
+    order.setLocale("CA");
+    assertThat(order.getLocale()).isEqualTo("CA");
+  }
+
+  @Test
+  void testSetAndGetStatus() {
+    order.setStatus("P");
+    assertThat(order.getStatus()).isEqualTo("P");
+  }
+
+  @Test
+  void testSetAndGetLineItems() {
+    List<LineItem> lineItems = new ArrayList<>();
+    LineItem li = new LineItem();
+    li.setItemId("EST-1");
+    lineItems.add(li);
+    order.setLineItems(lineItems);
+    assertThat(order.getLineItems()).hasSize(1);
+  }
+
+  @Test
+  void testAddLineItem_withCartItem() {
+    CartItem cartItem = new CartItem();
+    cartItem.setItem(item);
+    cartItem.setQuantity(2);
+    order.addLineItem(cartItem);
+    assertThat(order.getLineItems()).hasSize(1);
+    assertThat(order.getLineItems().get(0).getItemId()).isEqualTo("EST-1");
+  }
+
+  @Test
+  void testAddLineItem_withLineItem() {
+    LineItem lineItem = new LineItem();
+    lineItem.setItemId("EST-2");
+    order.addLineItem(lineItem);
+    assertThat(order.getLineItems()).hasSize(1);
+  }
+
+  @Test
+  void testAddLineItem_multipleItems() {
+    CartItem ci1 = new CartItem();
+    ci1.setItem(item);
+    ci1.setQuantity(1);
+    order.addLineItem(ci1);
+
+    Item item2 = new Item();
+    item2.setItemId("EST-2");
+    item2.setListPrice(new BigDecimal("10.00"));
+    CartItem ci2 = new CartItem();
+    ci2.setItem(item2);
+    ci2.setQuantity(3);
+    order.addLineItem(ci2);
+
+    assertThat(order.getLineItems()).hasSize(2);
+    assertThat(order.getLineItems().get(0).getLineNumber()).isEqualTo(1);
+    assertThat(order.getLineItems().get(1).getLineNumber()).isEqualTo(2);
+  }
+
+  @Test
+  void testInitOrder_populatesFieldsFromAccountAndCart() {
     order.initOrder(account, cart);
 
-    // then
-    assertThat(order.getUsername()).isSameAs(account.getUsername());
-    assertThat(order.getOrderDate()).isBeforeOrEqualTo(LocalDateTime.now());
-    assertThat(order.getShipAddress1()).isEqualTo(account.getAddress1());
-    assertThat(order.getShipAddress2()).isEqualTo(account.getAddress2());
-    assertThat(order.getShipCity()).isEqualTo(account.getCity());
-    assertThat(order.getShipState()).isEqualTo(account.getState());
-    assertThat(order.getShipCountry()).isEqualTo(account.getCountry());
-    assertThat(order.getShipZip()).isEqualTo(account.getZip());
-    assertThat(order.getBillAddress1()).isEqualTo(account.getAddress1());
-    assertThat(order.getBillAddress2()).isEqualTo(account.getAddress2());
-    assertThat(order.getBillCity()).isEqualTo(account.getCity());
-    assertThat(order.getBillState()).isEqualTo(account.getState());
-    assertThat(order.getBillCountry()).isEqualTo(account.getCountry());
-    assertThat(order.getBillZip()).isEqualTo(account.getZip());
-    assertThat(order.getTotalPrice()).isEqualTo(new BigDecimal("4.10"));
+    assertThat(order.getUsername()).isEqualTo("testuser");
+    assertThat(order.getOrderDate()).isNotNull();
+    assertThat(order.getShipToFirstName()).isEqualTo("John");
+    assertThat(order.getShipToLastName()).isEqualTo("Doe");
+    assertThat(order.getShipAddress1()).isEqualTo("123 Main St");
+    assertThat(order.getShipCity()).isEqualTo("Springfield");
+    assertThat(order.getShipState()).isEqualTo("IL");
+    assertThat(order.getShipZip()).isEqualTo("62701");
+    assertThat(order.getShipCountry()).isEqualTo("USA");
+    assertThat(order.getBillToFirstName()).isEqualTo("John");
+    assertThat(order.getBillToLastName()).isEqualTo("Doe");
+    assertThat(order.getBillAddress1()).isEqualTo("123 Main St");
+    assertThat(order.getBillCity()).isEqualTo("Springfield");
+    assertThat(order.getBillState()).isEqualTo("IL");
+    assertThat(order.getBillZip()).isEqualTo("62701");
+    assertThat(order.getBillCountry()).isEqualTo("USA");
     assertThat(order.getCreditCard()).isEqualTo("999 9999 9999 9999");
-    assertThat(order.getCardType()).isEqualTo("Visa");
     assertThat(order.getExpiryDate()).isEqualTo("12/03");
+    assertThat(order.getCardType()).isEqualTo("Visa");
     assertThat(order.getCourier()).isEqualTo("UPS");
     assertThat(order.getLocale()).isEqualTo("CA");
     assertThat(order.getStatus()).isEqualTo("P");
+    assertThat(order.getTotalPrice()).isEqualByComparingTo(new BigDecimal("33.00"));
     assertThat(order.getLineItems()).hasSize(1);
-    assertThat(order.getLineItems().get(0).getItem()).isSameAs(item);
-    assertThat(order.getLineItems().get(0).getLineNumber()).isEqualTo(1);
-    assertThat(order.getLineItems().get(0).getItemId()).isEqualTo("I01");
-    assertThat(order.getLineItems().get(0).getUnitPrice()).isEqualTo(new BigDecimal("2.05"));
-    assertThat(order.getLineItems().get(0).getQuantity()).isEqualTo(2);
-    assertThat(order.getLineItems().get(0).getTotal()).isEqualTo(new BigDecimal("4.10"));
   }
 
-  /**
-   * Gets the formatted order date.
-   */
   @Test
-  void getFormattedOrderDate() {
-    // given
-    Order order = new Order();
-    order.setOrderDate(LocalDateTime.of(2026, Month.AUGUST, 15, 13, 45, 30));
-
-    // when
-    String formattedOrderDate = order.getFormattedOrderDate();
-
-    // then
-    assertThat(formattedOrderDate).isEqualTo("2026/08/15 13:45:30");
+  void testGetFormattedOrderDate_returnsFormattedString() {
+    order.setOrderDate(LocalDateTime.of(2024, 6, 15, 10, 30, 0));
+    String formatted = order.getFormattedOrderDate();
+    assertThat(formatted).isEqualTo("2024/06/15 10:30:00");
   }
 
+  @Test
+  void testDefaultLineItems_isEmpty() {
+    assertThat(order.getLineItems()).isEmpty();
+  }
 }

@@ -15,17 +15,11 @@
  */
 package org.mybatis.jpetstore.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
-
-import java.util.ArrayList;
-import java.util.List;
-
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mock.Strictness;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Category;
 import org.mybatis.jpetstore.domain.Item;
@@ -34,192 +28,206 @@ import org.mybatis.jpetstore.mapper.CategoryMapper;
 import org.mybatis.jpetstore.mapper.ItemMapper;
 import org.mybatis.jpetstore.mapper.ProductMapper;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 /**
- * The Class CatalogServiceTest.
+ * Unit tests for {@link CatalogService}.
  */
 @ExtendWith(MockitoExtension.class)
 class CatalogServiceTest {
 
-  /** The product mapper. */
-  @Mock(strictness = Strictness.LENIENT)
-  private ProductMapper productMapper;
-  /** The category mapper. */
   @Mock
   private CategoryMapper categoryMapper;
-  /** The item mapper. */
+
   @Mock
   private ItemMapper itemMapper;
 
-  /** The catalog service. */
+  @Mock
+  private ProductMapper productMapper;
+
   @InjectMocks
   private CatalogService catalogService;
 
-  /**
-   * Should call the search mapper twice.
-   */
-  @Test
-  void shouldCallTheSearchMapperTwice() {
-    // given
-    String keywords = "a b";
-    List<Product> l1 = new ArrayList<>();
-    l1.add(new Product());
-    List<Product> l2 = new ArrayList<>();
-    l2.add(new Product());
+  private Category category;
+  private Product product;
+  private Item item;
 
-    // when
-    when(productMapper.searchProductList("%a%")).thenReturn(l1);
-    when(productMapper.searchProductList("%b%")).thenReturn(l2);
-    List<Product> r = catalogService.searchProductList(keywords);
+  @BeforeEach
+  void setUp() {
+    category = new Category();
+    category.setCategoryId("FISH");
+    category.setName("Fish");
 
-    // then
-    assertThat(r).hasSize(2);
-    assertThat(r.get(0)).isSameAs(l1.get(0));
-    assertThat(r.get(1)).isSameAs(l2.get(0));
+    product = new Product();
+    product.setProductId("FI-SW-01");
+    product.setCategoryId("FISH");
+    product.setName("Angelfish");
+
+    item = new Item();
+    item.setItemId("EST-1");
+    item.setListPrice(new BigDecimal("16.50"));
+    item.setProduct(product);
   }
 
-  /**
-   * Should return category list.
-   */
   @Test
-  void shouldReturnCategoryList() {
-    // given
-    List<Category> expectedCategories = new ArrayList<>();
+  void testGetCategoryList_returnsAllCategories() {
+    List<Category> categories = Arrays.asList(category);
+    when(categoryMapper.getCategoryList()).thenReturn(categories);
 
-    // when
-    when(categoryMapper.getCategoryList()).thenReturn(expectedCategories);
-    List<Category> categories = catalogService.getCategoryList();
+    List<Category> result = catalogService.getCategoryList();
 
-    // then
-    assertThat(categories).isSameAs(expectedCategories);
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0).getCategoryId()).isEqualTo("FISH");
+    verify(categoryMapper, times(1)).getCategoryList();
   }
 
-  /**
-   * Should return category.
-   */
   @Test
-  void shouldReturnCategory() {
-
-    // given
-    String categoryId = "C01";
-    Category expectedCategory = new Category();
-
-    // when
-    when(categoryMapper.getCategory(categoryId)).thenReturn(expectedCategory);
-    Category category = catalogService.getCategory(categoryId);
-
-    // then
-    assertThat(category).isSameAs(expectedCategory);
-
+  void testGetCategoryList_emptyList() {
+    when(categoryMapper.getCategoryList()).thenReturn(Collections.emptyList());
+    List<Category> result = catalogService.getCategoryList();
+    assertThat(result).isEmpty();
   }
 
-  /**
-   * Should return product.
-   */
   @Test
-  void shouldReturnProduct() {
-
-    // given
-    String productId = "P01";
-    Product expectedProduct = new Product();
-
-    // when
-    when(productMapper.getProduct(productId)).thenReturn(expectedProduct);
-    Product product = catalogService.getProduct(productId);
-
-    // then
-    assertThat(product).isSameAs(expectedProduct);
-
+  void testGetCategory_returnsCategory() {
+    when(categoryMapper.getCategory("FISH")).thenReturn(category);
+    Category result = catalogService.getCategory("FISH");
+    assertThat(result).isNotNull();
+    assertThat(result.getCategoryId()).isEqualTo("FISH");
+    verify(categoryMapper, times(1)).getCategory("FISH");
   }
 
-  /**
-   * Should return product list.
-   */
   @Test
-  void shouldReturnProductList() {
-    // given
-    String categoryId = "C01";
-    List<Product> expectedProducts = new ArrayList<>();
-
-    // when
-    when(productMapper.getProductListByCategory(categoryId)).thenReturn(expectedProducts);
-    List<Product> products = catalogService.getProductListByCategory(categoryId);
-
-    // then
-    assertThat(products).isSameAs(expectedProducts);
-
+  void testGetCategory_notFound_returnsNull() {
+    when(categoryMapper.getCategory("UNKNOWN")).thenReturn(null);
+    Category result = catalogService.getCategory("UNKNOWN");
+    assertThat(result).isNull();
   }
 
-  /**
-   * Should return item list.
-   */
   @Test
-  void shouldReturnItemList() {
-    // given
-    String productId = "P01";
-    List<Item> expectedItems = new ArrayList<>();
-
-    // when
-    when(itemMapper.getItemListByProduct(productId)).thenReturn(expectedItems);
-    List<Item> items = catalogService.getItemListByProduct(productId);
-
-    // then
-    assertThat(items).isSameAs(expectedItems);
-
+  void testGetProduct_returnsProduct() {
+    when(productMapper.getProduct("FI-SW-01")).thenReturn(product);
+    Product result = catalogService.getProduct("FI-SW-01");
+    assertThat(result).isNotNull();
+    assertThat(result.getProductId()).isEqualTo("FI-SW-01");
+    verify(productMapper, times(1)).getProduct("FI-SW-01");
   }
 
-  /**
-   * Should return item.
-   */
   @Test
-  void shouldReturnItem() {
-
-    // given
-    String itemCode = "I01";
-    Item expectedItem = new Item();
-
-    // when
-    when(itemMapper.getItem(itemCode)).thenReturn(expectedItem);
-    Item item = catalogService.getItem(itemCode);
-
-    // then
-    assertThat(item).isSameAs(expectedItem);
-
+  void testGetProduct_notFound_returnsNull() {
+    when(productMapper.getProduct("UNKNOWN")).thenReturn(null);
+    Product result = catalogService.getProduct("UNKNOWN");
+    assertThat(result).isNull();
   }
 
-  /**
-   * Should return true when exist stock.
-   */
   @Test
-  void shouldReturnTrueWhenExistStock() {
+  void testGetProductListByCategory_returnsProducts() {
+    List<Product> products = Arrays.asList(product);
+    when(productMapper.getProductListByCategory("FISH")).thenReturn(products);
 
-    // given
-    String itemCode = "I01";
+    List<Product> result = catalogService.getProductListByCategory("FISH");
 
-    // when
-    when(itemMapper.getInventoryQuantity(itemCode)).thenReturn(1);
-    boolean result = catalogService.isItemInStock(itemCode);
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0).getCategoryId()).isEqualTo("FISH");
+    verify(productMapper, times(1)).getProductListByCategory("FISH");
+  }
 
-    // then
+  @Test
+  void testGetProductListByCategory_emptyList() {
+    when(productMapper.getProductListByCategory("EMPTY")).thenReturn(Collections.emptyList());
+    List<Product> result = catalogService.getProductListByCategory("EMPTY");
+    assertThat(result).isEmpty();
+  }
+
+  @Test
+  void testSearchProductList_singleKeyword() {
+    List<Product> products = Arrays.asList(product);
+    when(productMapper.searchProductList("%angel%")).thenReturn(products);
+
+    List<Product> result = catalogService.searchProductList("angel");
+
+    assertThat(result).hasSize(1);
+    verify(productMapper, times(1)).searchProductList("%angel%");
+  }
+
+  @Test
+  void testSearchProductList_multipleKeywords() {
+    Product product2 = new Product();
+    product2.setProductId("K9-BD-01");
+    product2.setName("Bulldog");
+
+    when(productMapper.searchProductList("%angel%")).thenReturn(Arrays.asList(product));
+    when(productMapper.searchProductList("%fish%")).thenReturn(Arrays.asList(product2));
+
+    List<Product> result = catalogService.searchProductList("angel fish");
+
+    assertThat(result).hasSize(2);
+    verify(productMapper, times(1)).searchProductList("%angel%");
+    verify(productMapper, times(1)).searchProductList("%fish%");
+  }
+
+  @Test
+  void testSearchProductList_noResults() {
+    when(productMapper.searchProductList("%xyz%")).thenReturn(Collections.emptyList());
+    List<Product> result = catalogService.searchProductList("xyz");
+    assertThat(result).isEmpty();
+  }
+
+  @Test
+  void testGetItemListByProduct_returnsItems() {
+    List<Item> items = Arrays.asList(item);
+    when(itemMapper.getItemListByProduct("FI-SW-01")).thenReturn(items);
+
+    List<Item> result = catalogService.getItemListByProduct("FI-SW-01");
+
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0).getItemId()).isEqualTo("EST-1");
+    verify(itemMapper, times(1)).getItemListByProduct("FI-SW-01");
+  }
+
+  @Test
+  void testGetItem_returnsItem() {
+    when(itemMapper.getItem("EST-1")).thenReturn(item);
+    Item result = catalogService.getItem("EST-1");
+    assertThat(result).isNotNull();
+    assertThat(result.getItemId()).isEqualTo("EST-1");
+    verify(itemMapper, times(1)).getItem("EST-1");
+  }
+
+  @Test
+  void testIsItemInStock_inStock_returnsTrue() {
+    when(itemMapper.getInventoryQuantity("EST-1")).thenReturn(10);
+    boolean result = catalogService.isItemInStock("EST-1");
     assertThat(result).isTrue();
-
+    verify(itemMapper, times(1)).getInventoryQuantity("EST-1");
   }
 
-  /**
-   * Should return false when not exist stock.
-   */
   @Test
-  void shouldReturnFalseWhenNotExistStock() {
-
-    // given
-    String itemCode = "I01";
-
-    // when
-    when(itemMapper.getInventoryQuantity(itemCode)).thenReturn(0);
-    boolean result = catalogService.isItemInStock(itemCode);
-
-    // then
+  void testIsItemInStock_outOfStock_returnsFalse() {
+    when(itemMapper.getInventoryQuantity("EST-1")).thenReturn(0);
+    boolean result = catalogService.isItemInStock("EST-1");
     assertThat(result).isFalse();
-
   }
 
+  @Test
+  void testIsItemInStock_negativeQuantity_returnsFalse() {
+    when(itemMapper.getInventoryQuantity("EST-1")).thenReturn(-1);
+    boolean result = catalogService.isItemInStock("EST-1");
+    assertThat(result).isFalse();
+  }
+
+  @Test
+  void testSearchProductList_keywordConvertedToLowercase() {
+    when(productMapper.searchProductList("%angel%")).thenReturn(Arrays.asList(product));
+    // The service already lowercases the keyword in searchProductList
+    List<Product> result = catalogService.searchProductList("angel");
+    assertThat(result).isNotEmpty();
+  }
 }

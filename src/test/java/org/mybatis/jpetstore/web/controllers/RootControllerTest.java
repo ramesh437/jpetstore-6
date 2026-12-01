@@ -15,25 +15,32 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 /**
- * The Class RootControllerTest.
+ * Unit tests for {@link RootController}.
  */
 class RootControllerTest {
 
-  /** The root controller. */
   private final RootController rootController = new RootController();
 
-  /**
-   * Redirect to home returns redirect to index.
-   */
   @Test
-  void redirectToHomeReturnsRedirectToIndex() {
+  void testRedirectToHome_returnsRedirectToIndexHtml() {
     String view = rootController.redirectToHome();
-
     assertThat(view).isEqualTo("redirect:/index.html");
+  }
+
+  @Test
+  void testRedirectToHome_notNull() {
+    String view = rootController.redirectToHome();
+    assertThat(view).isNotNull();
+  }
+
+  @Test
+  void testRedirectToHome_startsWithRedirect() {
+    String view = rootController.redirectToHome();
+    assertThat(view).startsWith("redirect:");
   }
 }

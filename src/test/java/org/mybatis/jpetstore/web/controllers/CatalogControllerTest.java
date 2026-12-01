@@ -15,11 +15,8 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
-
-import java.util.List;
-
+import jakarta.servlet.http.HttpSession;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,125 +26,141 @@ import org.mybatis.jpetstore.domain.Category;
 import org.mybatis.jpetstore.domain.Item;
 import org.mybatis.jpetstore.domain.Product;
 import org.mybatis.jpetstore.service.CatalogService;
-import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 /**
- * The Class CatalogControllerTest.
+ * Unit tests for {@link CatalogController}.
  */
 @ExtendWith(MockitoExtension.class)
 class CatalogControllerTest {
 
-  /** The catalog service. */
   @Mock
   private CatalogService catalogService;
 
-  /** The catalog controller. */
+  @Mock
+  private Model model;
+
   @InjectMocks
   private CatalogController catalogController;
 
-  /**
-   * View main returns correct view.
-   */
-  @Test
-  void viewMainReturnsCorrectView() {
-    assertThat(catalogController.viewMain()).isEqualTo("catalog/Main");
+  private Category category;
+  private Product product;
+  private Item item;
+
+  @BeforeEach
+  void setUp() {
+    category = new Category();
+    category.setCategoryId("FISH");
+    category.setName("Fish");
+
+    product = new Product();
+    product.setProductId("FI-SW-01");
+    product.setCategoryId("FISH");
+    product.setName("Angelfish");
+
+    item = new Item();
+    item.setItemId("EST-1");
+    item.setListPrice(new BigDecimal("16.50"));
+    item.setProduct(product);
   }
 
-  /**
-   * View category with valid id.
-   */
   @Test
-  void viewCategoryWithValidId() {
-    Model model = new ExtendedModelMap();
-    Category category = new Category();
-    List<Product> products = List.of();
-    when(catalogService.getCategory("FISH")).thenReturn(category);
+  void testViewMain_returnsCatalogMainView() {
+    String view = catalogController.viewMain();
+    assertThat(view).isEqualTo("catalog/Main");
+  }
+
+  @Test
+  void testViewCategory_withCategoryId_addsAttributesAndReturnsView() {
+    List<Product> products = Arrays.asList(product);
     when(catalogService.getProductListByCategory("FISH")).thenReturn(products);
+    when(catalogService.getCategory("FISH")).thenReturn(category);
 
     String view = catalogController.viewCategory("FISH", model);
 
     assertThat(view).isEqualTo("catalog/Category");
-    assertThat(model.asMap()).containsKey("category");
-    assertThat(model.asMap()).containsKey("productList");
+    verify(model).addAttribute("productList", products);
+    verify(model).addAttribute("category", category);
   }
 
-  /**
-   * Search products with null keyword.
-   */
   @Test
-  void searchProductsWithNullKeyword() {
-    Model model = new ExtendedModelMap();
-    String view = catalogController.searchProducts(null, model);
-    assertThat(view).isEqualTo("common/Error");
-    assertThat(model.asMap()).containsKey("message");
+  void testViewCategory_withNullCategoryId_returnsViewWithoutAttributes() {
+    String view = catalogController.viewCategory(null, model);
+    assertThat(view).isEqualTo("catalog/Category");
+    verify(catalogService, never()).getProductListByCategory(anyString());
+    verify(catalogService, never()).getCategory(anyString());
   }
 
-  /**
-   * Search products with valid keyword.
-   */
   @Test
-  void searchProductsWithValidKeyword() {
-    Model model = new ExtendedModelMap();
-    List<Product> products = List.of();
-    when(catalogService.searchProductList("dog")).thenReturn(products);
-
-    String view = catalogController.searchProducts("dog", model);
-
-    assertThat(view).isEqualTo("catalog/SearchProducts");
-    assertThat(model.asMap()).containsKey("productList");
-  }
-
-  /**
-   * View product with null id does not populate model.
-   */
-  @Test
-  void viewProductWithNullIdDoesNotPopulateModel() {
-    Model model = new ExtendedModelMap();
-
-    String view = catalogController.viewProduct(null, model);
-
-    assertThat(view).isEqualTo("catalog/Product");
-    assertThat(model.asMap()).doesNotContainKey("itemList");
-    assertThat(model.asMap()).doesNotContainKey("product");
-  }
-
-  /**
-   * View product with valid id populates model.
-   */
-  @Test
-  void viewProductWithValidIdPopulatesModel() {
-    Model model = new ExtendedModelMap();
-    Product product = new Product();
-    product.setProductId("FI-SW-01");
-    List<Item> items = List.of();
-    when(catalogService.getProduct("FI-SW-01")).thenReturn(product);
+  void testViewProduct_withProductId_addsAttributesAndReturnsView() {
+    List<Item> items = Arrays.asList(item);
     when(catalogService.getItemListByProduct("FI-SW-01")).thenReturn(items);
+    when(catalogService.getProduct("FI-SW-01")).thenReturn(product);
 
     String view = catalogController.viewProduct("FI-SW-01", model);
 
     assertThat(view).isEqualTo("catalog/Product");
-    assertThat(model.asMap().get("product")).isSameAs(product);
-    assertThat(model.asMap().get("itemList")).isSameAs(items);
+    verify(model).addAttribute("itemList", items);
+    verify(model).addAttribute("product", product);
   }
 
-  /**
-   * View item populates model with item and product.
-   */
   @Test
-  void viewItemPopulatesModelWithItemAndProduct() {
-    Model model = new ExtendedModelMap();
-    Product product = new Product();
-    product.setProductId("FI-SW-01");
-    Item item = new Item();
-    item.setItemId("EST-1");
-    item.setProduct(product);
+  void testViewProduct_withNullProductId_returnsViewWithoutAttributes() {
+    String view = catalogController.viewProduct(null, model);
+    assertThat(view).isEqualTo("catalog/Product");
+    verify(catalogService, never()).getItemListByProduct(anyString());
+    verify(catalogService, never()).getProduct(anyString());
+  }
+
+  @Test
+  void testViewItem_addsItemAndProductToModel() {
     when(catalogService.getItem("EST-1")).thenReturn(item);
 
     String view = catalogController.viewItem("EST-1", model);
 
     assertThat(view).isEqualTo("catalog/Item");
-    assertThat(model.asMap().get("item")).isSameAs(item);
-    assertThat(model.asMap().get("product")).isSameAs(product);
+    verify(model).addAttribute("item", item);
+    verify(model).addAttribute("product", product);
+  }
+
+  @Test
+  void testSearchProducts_withKeyword_returnsSearchResultsView() {
+    List<Product> products = Arrays.asList(product);
+    when(catalogService.searchProductList("angel")).thenReturn(products);
+
+    String view = catalogController.searchProducts("angel", model);
+
+    assertThat(view).isEqualTo("catalog/SearchProducts");
+    verify(model).addAttribute("productList", products);
+  }
+
+  @Test
+  void testSearchProducts_withNullKeyword_returnsErrorView() {
+    String view = catalogController.searchProducts(null, model);
+    assertThat(view).isEqualTo("common/Error");
+    verify(model).addAttribute(eq("message"), anyString());
+  }
+
+  @Test
+  void testSearchProducts_withEmptyKeyword_returnsErrorView() {
+    String view = catalogController.searchProducts("", model);
+    assertThat(view).isEqualTo("common/Error");
+    verify(model).addAttribute(eq("message"), anyString());
+  }
+
+  @Test
+  void testSearchProducts_withMultipleKeywords_callsService() {
+    when(catalogService.searchProductList("angel fish")).thenReturn(Arrays.asList(product));
+    String view = catalogController.searchProducts("angel fish", model);
+    assertThat(view).isEqualTo("catalog/SearchProducts");
   }
 }

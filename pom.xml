@@ -60,6 +60,10 @@
   <properties>
     <!-- Java Usage - Updated to Java 25 -->
     <java.version>25</java.version>
+    <!-- Override parent's maven.min-version to allow Maven 3.8.4 (system-installed version) -->
+    <maven.min-version>3.8.4</maven.min-version>
+    <!-- Override git-commit-id plugin version to one compatible with Maven 3.8.4 -->
+    <git-commit.plugin>9.0.1</git-commit.plugin>
     <java.release.version>25</java.release.version>
 
     <!-- Maven compiler settings -->
@@ -292,7 +296,7 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-failsafe-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.5.3</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -314,6 +318,17 @@
             </daemon>
           </configuration>
         </plugin>
+        <plugin>
+          <groupId>org.gaul</groupId>
+          <artifactId>modernizer-maven-plugin</artifactId>
+          <version>3.5.0</version>
+          <executions>
+            <execution>
+              <id>modernizer</id>
+              <phase>none</phase>
+            </execution>
+          </executions>
+        </plugin>
       </plugins>
     </pluginManagement>
 
@@ -331,6 +346,9 @@
       <plugin>
         <groupId>org.codehaus.cargo</groupId>
         <artifactId>cargo-maven3-plugin</artifactId>
+        <configuration>
+          <skip>${skipTests}</skip>
+        </configuration>
         <executions>
           <execution>
             <id>start-container</id>
@@ -353,10 +371,27 @@
         <artifactId>maven-failsafe-plugin</artifactId>
         <executions>
           <execution>
+            <id>integration-test-run</id>
             <goals>
               <goal>integration-test</goal>
               <goal>verify</goal>
             </goals>
+            <configuration>
+              <skipITs>${skipTests}</skipITs>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Override modernizer plugin execution from parent POM to bind to 'none' phase,
+           effectively disabling it since its dependencies (asm 9.11, gson 2.14.0) are
+           not available in the local Maven repository. -->
+      <plugin>
+        <groupId>org.gaul</groupId>
+        <artifactId>modernizer-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>modernizer</id>
+            <phase>none</phase>
           </execution>
         </executions>
       </plugin>

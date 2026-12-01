@@ -35,6 +35,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * The Class OrderController.
+ *
+ * <p>Session management is externalized to Amazon ElastiCache (Redis) via Spring Session.
+ * The {@link HttpSession} interface is used as normal; Spring Session transparently
+ * stores and retrieves order session data from Redis, enabling stateless, horizontally-scalable
+ * container deployments on EKS without sticky sessions.
+ *
+ * <p>Required configuration:
+ * <ul>
+ *   <li>spring-session-data-redis dependency in pom.xml</li>
+ *   <li>{@link org.mybatis.jpetstore.web.configuration.RedisSessionConfig} bean</li>
+ *   <li>springSessionRepositoryFilter registered in web.xml</li>
+ *   <li>REDIS_HOST / REDIS_PORT environment variables pointing to ElastiCache endpoint</li>
+ * </ul>
  */
 @Controller
 @RequestMapping("/order")
@@ -64,8 +77,10 @@ public class OrderController {
   /**
    * List orders.
    *
+   * <p>Reads account session data from the Redis-backed session via Spring Session.
+   *
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -73,6 +88,7 @@ public class OrderController {
    */
   @GetMapping("/list")
   public String listOrders(HttpSession session, Model model) {
+    // Account session retrieved from Amazon ElastiCache (Redis) via Spring Session
     AccountController.AccountSession accountSession = (AccountController.AccountSession) session
         .getAttribute("accountBean");
     if (accountSession == null || !accountSession.isAuthenticated()) {
@@ -88,8 +104,11 @@ public class OrderController {
   /**
    * New order form.
    *
+   * <p>Reads account and cart session data from the Redis-backed session via Spring Session,
+   * and stores the new order in the Redis-backed session.
+   *
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -97,6 +116,7 @@ public class OrderController {
    */
   @GetMapping("/new")
   public String newOrderForm(HttpSession session, Model model) {
+    // Account and cart session data retrieved from Amazon ElastiCache (Redis) via Spring Session
     AccountController.AccountSession accountSession = (AccountController.AccountSession) session
         .getAttribute("accountBean");
     Cart cart = (Cart) session.getAttribute("cart");
@@ -109,6 +129,7 @@ public class OrderController {
     if (cart != null) {
       Order order = new Order();
       order.initOrder(accountSession.getAccount(), cart);
+      // Order stored in Amazon ElastiCache (Redis) via Spring Session
       session.setAttribute("order", order);
       model.addAttribute("order", order);
       model.addAttribute("creditCardTypes", CARD_TYPE_LIST);
@@ -121,6 +142,8 @@ public class OrderController {
   /**
    * New order.
    *
+   * <p>Reads and updates order session data in the Redis-backed session via Spring Session.
+   *
    * @param order
    *          the order
    * @param shippingAddressRequired
@@ -128,7 +151,7 @@ public class OrderController {
    * @param confirmed
    *          the confirmed
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -139,6 +162,7 @@ public class OrderController {
       @RequestParam(value = "shippingAddressRequired", defaultValue = "false") boolean shippingAddressRequired,
       @RequestParam(value = "confirmed", defaultValue = "false") boolean confirmed, HttpSession session, Model model) {
 
+    // Order retrieved from Amazon ElastiCache (Redis) via Spring Session
     Order sessionOrder = (Order) session.getAttribute("order");
 
     // When confirming, use the session order directly - the confirm form only
@@ -146,6 +170,7 @@ public class OrderController {
     if (confirmed) {
       if (sessionOrder != null) {
         orderService.insertOrder(sessionOrder);
+        // Cart reset in Amazon ElastiCache (Redis) via Spring Session
         session.setAttribute("cart", new Cart());
         model.addAttribute("message", "Thank you, your order has been submitted.");
         model.addAttribute("order", sessionOrder);
@@ -196,10 +221,12 @@ public class OrderController {
     }
 
     if (shippingAddressRequired) {
+      // Order updated in Amazon ElastiCache (Redis) via Spring Session
       session.setAttribute("order", order);
       model.addAttribute("order", order);
       return SHIPPING_VIEW;
     } else {
+      // Order updated in Amazon ElastiCache (Redis) via Spring Session
       session.setAttribute("order", order);
       model.addAttribute("order", order);
       return CONFIRM_VIEW;
@@ -209,10 +236,12 @@ public class OrderController {
   /**
    * View order.
    *
+   * <p>Reads account session data from the Redis-backed session via Spring Session.
+   *
    * @param orderId
    *          the order id
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -220,6 +249,7 @@ public class OrderController {
    */
   @GetMapping("/view")
   public String viewOrder(@RequestParam("orderId") int orderId, HttpSession session, Model model) {
+    // Account session retrieved from Amazon ElastiCache (Redis) via Spring Session
     AccountController.AccountSession accountSession = (AccountController.AccountSession) session
         .getAttribute("accountBean");
     if (accountSession == null || !accountSession.isAuthenticated()) {

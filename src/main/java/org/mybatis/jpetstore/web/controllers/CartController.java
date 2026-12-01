@@ -34,6 +34,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * The Class CartController.
+ *
+ * <p>Session management is externalized to Amazon ElastiCache (Redis) via Spring Session.
+ * The {@link HttpSession} interface is used as normal; Spring Session transparently
+ * stores and retrieves cart session data from Redis, enabling stateless, horizontally-scalable
+ * container deployments on EKS without sticky sessions.
+ *
+ * <p>Required configuration:
+ * <ul>
+ *   <li>spring-session-data-redis dependency in pom.xml</li>
+ *   <li>{@link org.mybatis.jpetstore.web.configuration.RedisSessionConfig} bean</li>
+ *   <li>springSessionRepositoryFilter registered in web.xml</li>
+ *   <li>REDIS_HOST / REDIS_PORT environment variables pointing to ElastiCache endpoint</li>
+ * </ul>
  */
 @Controller
 @RequestMapping("/cart")
@@ -47,14 +60,18 @@ public class CartController {
   private CatalogService catalogService;
 
   /**
-   * Get cart.
+   * Get cart from the Redis-backed session via Spring Session.
+   *
+   * <p>Retrieves the cart from Amazon ElastiCache (Redis) via Spring Session.
+   * If no cart exists in the session, a new one is created and stored in Redis.
    *
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    *
    * @return the cart
    */
   private Cart getCart(HttpSession session) {
+    // Cart retrieved from / stored in Amazon ElastiCache (Redis) via Spring Session
     Cart cart = (Cart) session.getAttribute("cart");
     if (cart == null) {
       cart = new Cart();
@@ -66,8 +83,10 @@ public class CartController {
   /**
    * View cart.
    *
+   * <p>Reads cart data from the Redis-backed session via Spring Session.
+   *
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -82,10 +101,12 @@ public class CartController {
   /**
    * Add item to cart.
    *
+   * <p>Reads and updates cart data in the Redis-backed session via Spring Session.
+   *
    * @param workingItemId
    *          the working item id
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -98,6 +119,7 @@ public class CartController {
       model.addAttribute("message", "Invalid item ID: cannot add item to cart.");
       return ERROR_VIEW;
     }
+    // Cart retrieved from Amazon ElastiCache (Redis) via Spring Session
     Cart cart = getCart(session);
     if (cart.containsItemId(workingItemId)) {
       cart.incrementQuantityByItemId(workingItemId);
@@ -113,10 +135,12 @@ public class CartController {
   /**
    * Remove item from cart.
    *
+   * <p>Reads and updates cart data in the Redis-backed session via Spring Session.
+   *
    * @param workingItemId
    *          the working item id
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -129,6 +153,7 @@ public class CartController {
       model.addAttribute("message", "Invalid item ID: cannot remove item from cart.");
       return ERROR_VIEW;
     }
+    // Cart retrieved from Amazon ElastiCache (Redis) via Spring Session
     Cart cart = getCart(session);
     Item item = cart.removeItemById(workingItemId);
     if (item == null) {
@@ -142,10 +167,12 @@ public class CartController {
   /**
    * Update cart quantities.
    *
+   * <p>Reads and updates cart data in the Redis-backed session via Spring Session.
+   *
    * @param request
    *          the request
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -153,6 +180,7 @@ public class CartController {
    */
   @PostMapping("/update")
   public String updateCartQuantities(HttpServletRequest request, HttpSession session, Model model) {
+    // Cart retrieved from Amazon ElastiCache (Redis) via Spring Session
     Cart cart = getCart(session);
     Iterator<CartItem> cartItems = cart.getAllCartItems();
     while (cartItems.hasNext()) {
@@ -175,8 +203,10 @@ public class CartController {
   /**
    * Check out.
    *
+   * <p>Reads cart data from the Redis-backed session via Spring Session.
+   *
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *

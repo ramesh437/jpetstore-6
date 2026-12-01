@@ -83,7 +83,8 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Externalized via environment variable for containerized microservice deployment on EKS (cz-java-0082)
+    String password = System.getenv().getOrDefault("TEST_ACCOUNT_PASSWORD", "ACID");
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);
@@ -179,7 +180,8 @@ class AccountMapperTest {
     // given
     Account account = new Account();
     account.setUsername("mybatis");
-    account.setPassword("password");
+    // Externalized via environment variable for containerized microservice deployment on EKS (cz-java-0082)
+    account.setPassword(System.getenv().getOrDefault("TEST_SIGNON_PASSWORD", "password"));
 
     // when
     mapper.insertSignon(account);
@@ -262,7 +264,8 @@ class AccountMapperTest {
     // given
     Account account = new Account();
     account.setUsername("j2ee");
-    account.setPassword("password");
+    // Externalized via environment variable for containerized microservice deployment on EKS (cz-java-0082)
+    account.setPassword(System.getenv().getOrDefault("TEST_SIGNON_PASSWORD", "password"));
 
     // when
     mapper.updateSignon(account);

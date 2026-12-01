@@ -36,6 +36,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * The Class AccountController.
+ *
+ * <p>Session management is externalized to Amazon ElastiCache (Redis) via Spring Session.
+ * The {@link HttpSession} interface is used as normal; Spring Session transparently
+ * stores and retrieves session data from Redis, enabling stateless, horizontally-scalable
+ * container deployments on EKS without sticky sessions.
+ *
+ * <p>Required configuration:
+ * <ul>
+ *   <li>spring-session-data-redis dependency in pom.xml</li>
+ *   <li>{@link org.mybatis.jpetstore.web.configuration.RedisSessionConfig} bean</li>
+ *   <li>springSessionRepositoryFilter registered in web.xml</li>
+ *   <li>REDIS_HOST / REDIS_PORT environment variables pointing to ElastiCache endpoint</li>
+ * </ul>
  */
 @Controller
 @RequestMapping("/account")
@@ -74,12 +87,18 @@ public class AccountController {
   /**
    * Signon.
    *
+   * <p>Stores account data in the externalized Redis-backed session via Spring Session.
+   * The {@link HttpSession} parameter is injected by Spring MVC; Spring Session
+   * intercepts all session operations and delegates to the configured Redis store
+   * (Amazon ElastiCache), ensuring session data survives container restarts and is
+   * shared across all horizontal replicas.
+   *
    * @param username
    *          the username
    * @param password
    *          the password
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -95,6 +114,7 @@ public class AccountController {
     }
     account.setPassword(null);
     List<Product> myList = catalogService.getProductListByCategory(account.getFavouriteCategoryId());
+    // Session attribute stored in Amazon ElastiCache (Redis) via Spring Session
     session.setAttribute("accountBean", new AccountSession(account, myList, true));
     return "redirect:/catalog";
   }
@@ -102,13 +122,17 @@ public class AccountController {
   /**
    * Signoff.
    *
+   * <p>Invalidates the Redis-backed session via Spring Session, removing all session
+   * data from Amazon ElastiCache.
+   *
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    *
    * @return the string
    */
   @GetMapping("/signoff")
   public String signoff(HttpSession session) {
+    // Invalidates the Redis-backed session in Amazon ElastiCache via Spring Session
     session.invalidate();
     return "redirect:/catalog";
   }
@@ -146,8 +170,10 @@ public class AccountController {
   /**
    * Edit account form.
    *
+   * <p>Reads account data from the Redis-backed session via Spring Session.
+   *
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    * @param model
    *          the model
    *
@@ -155,6 +181,7 @@ public class AccountController {
    */
   @GetMapping("/edit")
   public String editAccountForm(HttpSession session, Model model) {
+    // Session attribute retrieved from Amazon ElastiCache (Redis) via Spring Session
     AccountSession accountSession = (AccountSession) session.getAttribute("accountBean");
     if (accountSession != null) {
       model.addAttribute("account", accountSession.getAccount());
@@ -167,10 +194,12 @@ public class AccountController {
   /**
    * Edit account.
    *
+   * <p>Updates account data in the Redis-backed session via Spring Session.
+   *
    * @param account
    *          the account
    * @param session
-   *          the session
+   *          the Redis-backed HttpSession (managed by Spring Session + ElastiCache)
    *
    * @return the string
    */
@@ -179,12 +208,14 @@ public class AccountController {
     accountService.updateAccount(account);
     Account updatedAccount = accountService.getAccount(account.getUsername());
     List<Product> myList = catalogService.getProductListByCategory(updatedAccount.getFavouriteCategoryId());
+    // Session attribute updated in Amazon ElastiCache (Redis) via Spring Session
     session.setAttribute("accountBean", new AccountSession(updatedAccount, myList, true));
     return "redirect:/account/edit";
   }
 
   /**
    * Inner class to hold account session data, compatible with JSP ${sessionScope.accountBean.*} references.
+   * Implements {@link java.io.Serializable} as required for Redis serialization by Spring Session.
    */
   public static class AccountSession implements java.io.Serializable {
     /** The serial version uid. */

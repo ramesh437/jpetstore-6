@@ -28,6 +28,20 @@
     <display-name>JPetStore</display-name>
     <description>Online Pet Store Sample Application</description>
 
+    <!-- Spring Session filter: intercepts all HttpSession operations and delegates to
+         Amazon ElastiCache (Redis) via Spring Session (cz-java-0063 remediation).
+         Must be declared BEFORE the DispatcherServlet mapping. -->
+    <filter>
+        <filter-name>springSessionRepositoryFilter</filter-name>
+        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>springSessionRepositoryFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+        <dispatcher>ERROR</dispatcher>
+    </filter-mapping>
+
     <listener>
         <listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
     </listener>

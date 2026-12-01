@@ -35,6 +35,9 @@ import org.springframework.ui.Model;
 
 /**
  * The Class CartControllerTest.
+ * <p>
+ * HTTP session state is externalized to Memorystore for Redis (Spring Session) in deployed environments; the
+ * {@link javax.servlet.http.HttpSession} is mocked here so no in-memory server session is required.
  */
 @ExtendWith(MockitoExtension.class)
 class CartControllerTest {
@@ -100,6 +103,7 @@ class CartControllerTest {
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
     assertThat(model.asMap().get("cart")).isSameAs(cart);
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
   }
 
   /**
@@ -158,6 +162,7 @@ class CartControllerTest {
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.containsItemId("EST-1")).isFalse();
     assertThat(model.asMap().get("cart")).isSameAs(cart);
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
   }
 
   /**
@@ -199,6 +204,7 @@ class CartControllerTest {
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(3);
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
   }
 
   /**

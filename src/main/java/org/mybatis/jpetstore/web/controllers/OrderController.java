@@ -15,6 +15,9 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -53,9 +56,21 @@ public class OrderController {
   /** The error view. */
   private static final String ERROR_VIEW = "common/Error";
 
-  /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  /** Cache key for the card type list. */
+  private static final String CARD_TYPE_KEY = "cardTypes";
+
+  /** Bounded cache holding the static card type list (size limited, with expiry). */
+  private static final Cache<String, List<String>> CARD_TYPE_CACHE = CacheBuilder.newBuilder().maximumSize(10)
+      .expireAfterAccess(1, java.util.concurrent.TimeUnit.HOURS).build();
+
+  private static List<String> getCardTypeList() {
+    List<String> list = CARD_TYPE_CACHE.getIfPresent(CARD_TYPE_KEY);
+    if (list == null) {
+      list = Collections.unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+      CARD_TYPE_CACHE.put(CARD_TYPE_KEY, list);
+    }
+    return list;
+  }
 
   /** The order service. */
   @Autowired
@@ -111,7 +126,7 @@ public class OrderController {
       order.initOrder(accountSession.getAccount(), cart);
       session.setAttribute("order", order);
       model.addAttribute("order", order);
-      model.addAttribute("creditCardTypes", CARD_TYPE_LIST);
+      model.addAttribute("creditCardTypes", getCardTypeList());
       return NEW_ORDER_VIEW;
     }
     model.addAttribute("message", "An order could not be created because a cart could not be found.");

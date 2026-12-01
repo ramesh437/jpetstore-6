@@ -38,6 +38,9 @@ import org.springframework.ui.Model;
 
 /**
  * The Class OrderControllerTest.
+ * <p>
+ * HTTP session state is externalized to Memorystore for Redis (Spring Session) in deployed environments; the
+ * {@link javax.servlet.http.HttpSession} is mocked here so no in-memory server session is required.
  */
 @ExtendWith(MockitoExtension.class)
 class OrderControllerTest {

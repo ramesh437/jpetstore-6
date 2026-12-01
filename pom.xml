@@ -61,6 +61,14 @@
     <!-- Java Usage -->
     <java.version>25</java.version>
     <java.release.version>25</java.release.version>
+    <java.test.version>25</java.test.version>
+    <java.test.release.version>25</java.test.release.version>
+    <!-- Override parent allowed.build.jdks to include Java 25 -->
+    <allowed.build.jdks>[21,22),[25,26),[26,27),[27,28),[28,29)</allowed.build.jdks>
+    <!-- Override enforcer plugin version to support Java 25 bytecode check -->
+    <enforcer.plugin>3.6.3</enforcer.plugin>
+    <!-- Override extra-enforcer-rules - not needed with enforcer 3.6.3 built-in rules -->
+    <extra-enforcer-rules.version>1.12.1</extra-enforcer-rules.version>
     <maven.compiler.source>25</maven.compiler.source>
     <maven.compiler.target>25</maven.compiler.target>
     <maven.compiler.release>25</maven.compiler.release>
@@ -294,6 +302,35 @@
                 <cargo.daemon.handleid>${project.artifactId}</cargo.daemon.handleid>
               </properties>
             </daemon>
+          </configuration>
+        </plugin>
+        <!-- Override enforcer plugin to support Java 25 bytecode check.
+             enforcer-rules 3.6.3 has built-in EnforceBytecodeVersion that dynamically
+             supports any JDK version >= 9 by computing bytecode version as (jdk + 44). -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>${enforcer.plugin}</version>
+          <configuration combine.self="override">
+            <rules>
+              <enforceBytecodeVersion>
+                <maxJdkVersion>${java.version}</maxJdkVersion>
+                <ignoredScopes>test</ignoredScopes>
+              </enforceBytecodeVersion>
+              <requireJavaVersion>
+                <version>${allowed.build.jdks}</version>
+              </requireJavaVersion>
+              <requireMavenVersion>
+                <version>[3.8.0,)</version>
+              </requireMavenVersion>
+              <requirePluginVersions>
+                <message>[ERROR] Best Practice is to always define plugin versions!</message>
+                <banLatest>true</banLatest>
+                <banRelease>true</banRelease>
+                <banSnapshots>true</banSnapshots>
+                <phases>clean,deploy,site</phases>
+              </requirePluginVersions>
+            </rules>
           </configuration>
         </plugin>
       </plugins>

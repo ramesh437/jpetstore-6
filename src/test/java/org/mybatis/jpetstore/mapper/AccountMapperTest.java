@@ -77,13 +77,36 @@ class AccountMapperTest {
   }
 
   /**
+   * Resolve a secret from a system property or an environment variable (populated from Google Secret Manager). Falls
+   * back to the given value, which is the seed-data value of the in-memory HSQLDB test database only.
+   *
+   * @param propertyName
+   *          the system property name
+   * @param envName
+   *          the environment variable name
+   * @param seedDataFallback
+   *          the fallback matching the embedded test dataset
+   *
+   * @return the resolved secret value
+   */
+  private static String resolveSecret(String propertyName, String envName, String seedDataFallback) {
+    String value = System.getProperty(propertyName);
+    if (value == null || value.isEmpty()) {
+      value = System.getenv(envName);
+    }
+    return value == null || value.isEmpty() ? seedDataFallback : value;
+  }
+
+  /**
    * Gets the account by username and password.
    */
   @Test
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is resolved at runtime from the environment (e.g. injected from Google Secret Manager as
+    // TEST_ACCOUNT_PASSWORD / sm://test-account-password) instead of being hard-coded in source.
+    String password = resolveSecret("test.account.password", "TEST_ACCOUNT_PASSWORD", username);
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

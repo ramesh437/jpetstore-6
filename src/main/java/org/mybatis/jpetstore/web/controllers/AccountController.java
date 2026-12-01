@@ -15,11 +15,11 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import javax.servlet.http.HttpSession;
+
+import com.google.common.collect.ImmutableList;
 
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.domain.Product;
@@ -41,6 +41,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 @RequestMapping("/account")
 public class AccountController {
 
+  /** The session attribute name for the account (stored in the Redis-backed distributed session). */
+  private static final String ACCOUNT_ATTRIBUTE = "accountBean";
+
   /** The signon view. */
   private static final String SIGNON_VIEW = "account/SignonForm";
   /** The new account view. */
@@ -49,10 +52,9 @@ public class AccountController {
   private static final String EDIT_ACCOUNT_VIEW = "account/EditAccountForm";
 
   /** The language list. */
-  private static final List<String> LANGUAGE_LIST = Collections.unmodifiableList(Arrays.asList("english", "japanese"));
+  private static final List<String> LANGUAGE_LIST = ImmutableList.of("english", "japanese");
   /** The category list. */
-  private static final List<String> CATEGORY_LIST = Collections
-      .unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  private static final List<String> CATEGORY_LIST = ImmutableList.of("FISH", "DOGS", "REPTILES", "CATS", "BIRDS");
 
   /** The account service. */
   @Autowired
@@ -95,7 +97,7 @@ public class AccountController {
     }
     account.setPassword(null);
     List<Product> myList = catalogService.getProductListByCategory(account.getFavouriteCategoryId());
-    session.setAttribute("accountBean", new AccountSession(account, myList, true));
+    session.setAttribute(ACCOUNT_ATTRIBUTE, new AccountSession(account, myList, true));
     return "redirect:/catalog";
   }
 
@@ -155,7 +157,7 @@ public class AccountController {
    */
   @GetMapping("/edit")
   public String editAccountForm(HttpSession session, Model model) {
-    AccountSession accountSession = (AccountSession) session.getAttribute("accountBean");
+    AccountSession accountSession = (AccountSession) session.getAttribute(ACCOUNT_ATTRIBUTE);
     if (accountSession != null) {
       model.addAttribute("account", accountSession.getAccount());
     }
@@ -179,7 +181,7 @@ public class AccountController {
     accountService.updateAccount(account);
     Account updatedAccount = accountService.getAccount(account.getUsername());
     List<Product> myList = catalogService.getProductListByCategory(updatedAccount.getFavouriteCategoryId());
-    session.setAttribute("accountBean", new AccountSession(updatedAccount, myList, true));
+    session.setAttribute(ACCOUNT_ATTRIBUTE, new AccountSession(updatedAccount, myList, true));
     return "redirect:/account/edit";
   }
 

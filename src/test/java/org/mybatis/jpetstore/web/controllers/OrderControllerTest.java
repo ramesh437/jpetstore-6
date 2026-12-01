@@ -173,6 +173,9 @@ class OrderControllerTest {
     // The session order must NOT have been overwritten with null
     assertThat(sessionOrder.getBillAddress1()).isEqualTo("901 San Antonio Road");
     assertThat(sessionOrder.getBillCity()).isEqualTo("Palo Alto");
+
+    // The cart is reset in the Redis-backed (Memorystore) session after the order is placed
+    verify(session, times(1)).setAttribute(org.mockito.ArgumentMatchers.eq("cart"), any(Cart.class));
   }
 
   /**
@@ -226,6 +229,9 @@ class OrderControllerTest {
 
     // Shipping fields must have been updated from the form
     assertThat(sessionOrder.getShipAddress2()).isEqualTo("MS UCUP02-207");
+
+    // The updated order must be written back to the Redis-backed (Memorystore) session
+    verify(session, times(1)).setAttribute("order", sessionOrder);
   }
 
   /**

@@ -46,8 +46,16 @@ public class CartController {
   @Autowired
   private CatalogService catalogService;
 
+  /** The session attribute name for the cart (stored in the Redis-backed distributed session). */
+  private static final String CART_ATTRIBUTE = "cart";
+
   /**
    * Get cart.
+   *
+   * <p>
+   * The HTTP session is backed by Google Cloud Memorystore for Redis (Spring Session), so the cart is deserialized on
+   * each request and must be written back with {@link #saveCart(HttpSession, Cart)} after being modified.
+   * </p>
    *
    * @param session
    *          the session
@@ -55,12 +63,24 @@ public class CartController {
    * @return the cart
    */
   private Cart getCart(HttpSession session) {
-    Cart cart = (Cart) session.getAttribute("cart");
+    Cart cart = (Cart) session.getAttribute(CART_ATTRIBUTE);
     if (cart == null) {
       cart = new Cart();
-      session.setAttribute("cart", cart);
+      session.setAttribute(CART_ATTRIBUTE, cart);
     }
     return cart;
+  }
+
+  /**
+   * Persist the cart to the externalized (Redis-backed) session after modification.
+   *
+   * @param session
+   *          the session
+   * @param cart
+   *          the cart
+   */
+  private void saveCart(HttpSession session, Cart cart) {
+    session.setAttribute(CART_ATTRIBUTE, cart);
   }
 
   /**
@@ -106,6 +126,7 @@ public class CartController {
       Item item = catalogService.getItem(workingItemId);
       cart.addItem(item, isInStock);
     }
+    saveCart(session, cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }
@@ -135,6 +156,7 @@ public class CartController {
       model.addAttribute("message", "Attempted to remove null CartItem from Cart.");
       return ERROR_VIEW;
     }
+    saveCart(session, cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }
@@ -168,6 +190,7 @@ public class CartController {
         // ignore invalid numeric input on purpose
       }
     }
+    saveCart(session, cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }

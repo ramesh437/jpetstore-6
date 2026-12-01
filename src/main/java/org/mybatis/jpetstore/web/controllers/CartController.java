@@ -48,6 +48,9 @@ public class CartController {
 
   /**
    * Get cart.
+   * <p>
+   * The HTTP session is backed by Memorystore for Redis (Spring Session), so any mutation of the cart must be written
+   * back with {@code session.setAttribute} to be persisted.
    *
    * @param session
    *          the session
@@ -106,6 +109,7 @@ public class CartController {
       Item item = catalogService.getItem(workingItemId);
       cart.addItem(item, isInStock);
     }
+    session.setAttribute("cart", cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }
@@ -135,6 +139,7 @@ public class CartController {
       model.addAttribute("message", "Attempted to remove null CartItem from Cart.");
       return ERROR_VIEW;
     }
+    session.setAttribute("cart", cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }
@@ -168,6 +173,7 @@ public class CartController {
         // ignore invalid numeric input on purpose
       }
     }
+    session.setAttribute("cart", cart);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }

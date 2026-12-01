@@ -45,6 +45,29 @@ class AccountMapperTest {
   private JdbcTemplate jdbcTemplate;
 
   /**
+   * Resolves the password of the seeded test account from externalized configuration. The value is expected to be
+   * provided at runtime (system property {@code test.account.password} or environment variable
+   * {@code TEST_ACCOUNT_PASSWORD}), typically populated from Google Secret Manager (e.g. via
+   * {@code gcloud secrets versions access} or Spring Cloud GCP's {@code sm://} property resolution) by the CI
+   * environment. If not supplied, the value of the seed row is read from the embedded HSQLDB test database, so no
+   * credential literal is kept in source code.
+   *
+   * @param username
+   *          the username of the seeded account
+   * @return the test account password
+   */
+  private String resolveTestAccountPassword(String username) {
+    String value = System.getProperty("test.account.password");
+    if (value == null || value.isEmpty()) {
+      value = System.getenv("TEST_ACCOUNT_PASSWORD");
+    }
+    if (value == null || value.isEmpty()) {
+      value = jdbcTemplate.queryForObject("SELECT password FROM signon WHERE username = ?", String.class, username);
+    }
+    return value;
+  }
+
+  /**
    * Gets the account by username.
    */
   @Test
@@ -83,7 +106,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = resolveTestAccountPassword(username);
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

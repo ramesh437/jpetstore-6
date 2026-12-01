@@ -33,10 +33,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.codeborne.selenide.SelenideElement;
 import com.codeborne.selenide.junit5.ScreenShooterExtension;
 
+import java.time.Clock;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.catalina.startup.Tomcat;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -48,6 +51,29 @@ import org.openqa.selenium.By;
  */
 @ExtendWith(ScreenShooterExtension.class)
 class ScreenTransitionIT {
+
+  private static Tomcat server;
+
+  /**
+   * Start the embedded server (the application is packaged as an executable JAR, not deployed to an app server).
+   *
+   * @throws Exception
+   *           if the server cannot be started
+   */
+  @BeforeAll
+  static void startServer() throws Exception {
+    server = Application.start(8080, "/jpetstore");
+  }
+
+  /**
+   * Stop the embedded server.
+   */
+  @AfterAll
+  static void stopServer() {
+    if (server != null) {
+      Application.stop(server);
+    }
+  }
 
   /**
    * Setup selenide.
@@ -215,7 +241,7 @@ class ScreenTransitionIT {
     $(By.cssSelector("#Catalog h3")).shouldBe(text("User Information"));
 
     // Create a new user
-    String userId = String.valueOf(System.currentTimeMillis());
+    String userId = String.valueOf(Clock.systemUTC().millis());
     $(By.name("username")).setValue(userId);
     $(By.name("password")).setValue("password");
     $(By.name("repeatedPassword")).setValue("password");

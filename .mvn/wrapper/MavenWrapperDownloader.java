@@ -26,7 +26,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
 
 /**
  * The Class MavenWrapperDownloader.
@@ -39,12 +39,28 @@ public final class MavenWrapperDownloader {
     /** The verbose. */
     private static final boolean VERBOSE = Boolean.parseBoolean(System.getenv("MVNW_VERBOSE"));
 
+    /** In-progress temp download file, cleaned up by the shutdown hook on SIGTERM/exit. */
+    private static volatile Path currentTemp;
+
     /**
      * Main.
      *
      * @param args the args
      */
     public static void main(String[] args) {
+        // Graceful shutdown: handle SIGTERM/SIGINT (and System.exit) by releasing resources
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Path temp = currentTemp;
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException e) {
+                    // best effort cleanup during shutdown
+                }
+            }
+            log(" - Shutdown hook completed");
+        }, "mvnw-downloader-shutdown-hook"));
+
         log("Apache Maven Wrapper Downloader " + WRAPPER_VERSION);
 
         if (args.length != 2) {
@@ -93,13 +109,17 @@ public final class MavenWrapperDownloader {
         }
         Path temp = wrapperJarPath
                 .getParent()
-                .resolve(wrapperJarPath.getFileName() + "."
-                        + Long.toUnsignedString(ThreadLocalRandom.current().nextLong()) + ".tmp");
-        try (InputStream inStream = wrapperUrl.openStream()) {
+                .resolve(wrapperJarPath.getFileName() + "." + UUID.randomUUID() + ".tmp");
+        currentTemp = temp;
+        java.net.URLConnection connection = wrapperUrl.openConnection();
+        connection.setConnectTimeout(Integer.getInteger("mvnw.connectTimeoutMs", 10000));
+        connection.setReadTimeout(Integer.getInteger("mvnw.readTimeoutMs", 30000));
+        try (InputStream inStream = connection.getInputStream()) {
             Files.copy(inStream, temp, StandardCopyOption.REPLACE_EXISTING);
             Files.move(temp, wrapperJarPath, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temp);
+            currentTemp = null;
         }
         log(" - Downloader complete");
     }

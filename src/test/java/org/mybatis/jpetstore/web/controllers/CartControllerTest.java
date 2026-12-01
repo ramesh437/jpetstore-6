@@ -97,6 +97,8 @@ class CartControllerTest {
     String view = cartController.addItemToCart("EST-1", session, model);
 
     assertThat(view).isEqualTo("cart/Cart");
+    // Cart must be written back so the externalized (Redis-backed) session store is updated
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
     assertThat(model.asMap().get("cart")).isSameAs(cart);

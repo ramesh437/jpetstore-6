@@ -83,7 +83,12 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is externalized: resolved from an environment variable / system property that is populated from
+    // AWS Secrets Manager (e.g. via ECS/EKS secret injection or the Secrets Manager CLI) instead of being hard-coded.
+    String password = System.getenv("JPETSTORE_TEST_ACCOUNT_PASSWORD");
+    if (password == null || password.isEmpty()) {
+      password = System.getProperty("jpetstore.test.account.password", username);
+    }
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

@@ -15,7 +15,7 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -54,8 +54,28 @@ public class OrderController {
   private static final String ERROR_VIEW = "common/Error";
 
   /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  private static final List<String> CARD_TYPE_LIST = boundedList("JPETSTORE_CARD_TYPE_LIST",
+      "Visa,MasterCard,American Express");
+
+  /** Upper bound for the number of entries allowed in any statically held list. */
+  private static final int MAX_LIST_SIZE = 50;
+
+  /**
+   * Builds an immutable, size-bounded list from an optional comma separated environment value, falling back to the
+   * supplied defaults. Entries beyond MAX_LIST_SIZE are discarded so the collection can never grow without bounds.
+   */
+  private static List<String> boundedList(String envName, String defaults) {
+    String raw = System.getenv(envName);
+    String source = (raw == null || raw.trim().isEmpty()) ? defaults : raw;
+    List<String> result = new ArrayList<>();
+    for (String item : source.split(",")) {
+      String trimmed = item.trim();
+      if (!trimmed.isEmpty() && result.size() < MAX_LIST_SIZE) {
+        result.add(trimmed);
+      }
+    }
+    return Collections.unmodifiableList(result);
+  }
 
   /** The order service. */
   @Autowired

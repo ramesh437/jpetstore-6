@@ -36,7 +36,7 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
 - Startup the Tomcat server and deploy web application
 
   ```
-  $ ./mvnw cargo:run -P tomcat9
+  $ java -jar target/jpetstore.jar
   ```
 
   > Note:

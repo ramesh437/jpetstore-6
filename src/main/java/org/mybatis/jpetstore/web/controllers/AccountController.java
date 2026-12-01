@@ -15,7 +15,7 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -49,10 +49,31 @@ public class AccountController {
   private static final String EDIT_ACCOUNT_VIEW = "account/EditAccountForm";
 
   /** The language list. */
-  private static final List<String> LANGUAGE_LIST = Collections.unmodifiableList(Arrays.asList("english", "japanese"));
+  private static final List<String> LANGUAGE_LIST = boundedList("JPETSTORE_LANGUAGE_LIST",
+      "english,japanese");
   /** The category list. */
-  private static final List<String> CATEGORY_LIST = Collections
-      .unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  private static final List<String> CATEGORY_LIST = boundedList("JPETSTORE_CATEGORY_LIST",
+      "FISH,DOGS,REPTILES,CATS,BIRDS");
+
+  /** Upper bound for the number of entries allowed in any statically held list. */
+  private static final int MAX_LIST_SIZE = 50;
+
+  /**
+   * Builds an immutable, size-bounded list from an optional comma separated environment value, falling back to the
+   * supplied defaults. Entries beyond MAX_LIST_SIZE are discarded so the collection can never grow without bounds.
+   */
+  private static List<String> boundedList(String envName, String defaults) {
+    String raw = System.getenv(envName);
+    String source = (raw == null || raw.trim().isEmpty()) ? defaults : raw;
+    List<String> result = new ArrayList<>();
+    for (String item : source.split(",")) {
+      String trimmed = item.trim();
+      if (!trimmed.isEmpty() && result.size() < MAX_LIST_SIZE) {
+        result.add(trimmed);
+      }
+    }
+    return Collections.unmodifiableList(result);
+  }
 
   /** The account service. */
   @Autowired

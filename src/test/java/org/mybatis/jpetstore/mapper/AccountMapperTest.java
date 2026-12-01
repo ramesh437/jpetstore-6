@@ -83,7 +83,13 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is not embedded in source: it is injected from AWS Secrets Manager through the
+    // TEST_ACCOUNT_PASSWORD environment variable (e.g. ECS/CodeBuild secrets mapping). When absent, the value is
+    // read from the seeded in-memory test database.
+    String password = System.getenv("TEST_ACCOUNT_PASSWORD");
+    if (password == null || password.isEmpty()) {
+      password = jdbcTemplate.queryForObject("SELECT password FROM signon WHERE username = ?", String.class, username);
+    }
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

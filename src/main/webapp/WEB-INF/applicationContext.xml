@@ -28,6 +28,10 @@
      http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
      http://mybatis.org/schema/mybatis-spring http://mybatis.org/schema/mybatis-spring.xsd">
 
+    <!-- Distributed HTTP session state stored in Amazon ElastiCache for Redis via Spring Session
+         (see SessionConfiguration; connection settings come from environment variables). -->
+    <bean class="org.mybatis.jpetstore.web.configuration.SessionConfiguration" />
+
     <jdbc:embedded-database id="dataSource">
         <jdbc:script location="classpath:database/jpetstore-hsqldb-schema.sql"/>
         <jdbc:script location="classpath:database/jpetstore-hsqldb-dataload.sql"/>

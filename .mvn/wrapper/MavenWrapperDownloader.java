@@ -26,7 +26,8 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The Class MavenWrapperDownloader.
@@ -36,8 +37,34 @@ public final class MavenWrapperDownloader {
     /** The wrapper version. */
     private static final String WRAPPER_VERSION = "3.3.4";
 
+    /** Connect timeout in ms (override with MVNW_CONNECT_TIMEOUT_MS). */
+    private static final int CONNECT_TIMEOUT_MS = Integer.parseInt(
+            System.getenv().getOrDefault("MVNW_CONNECT_TIMEOUT_MS", "10000"));
+
+    /** Read timeout in ms (override with MVNW_READ_TIMEOUT_MS). */
+    private static final int READ_TIMEOUT_MS = Integer.parseInt(
+            System.getenv().getOrDefault("MVNW_READ_TIMEOUT_MS", "30000"));
+
     /** The verbose. */
     private static final boolean VERBOSE = Boolean.parseBoolean(System.getenv("MVNW_VERBOSE"));
+
+    /** Temp file currently being written, cleaned up by the shutdown hook on SIGTERM/SIGINT. */
+    private static final AtomicReference<Path> CURRENT_TEMP = new AtomicReference<>();
+
+    /** Registers a JVM shutdown hook for graceful termination (SIGTERM from EKS/ECS). */
+    private static void registerShutdownHook() {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Path temp = CURRENT_TEMP.getAndSet(null);
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException e) {
+                    System.err.println("- Error cleaning up temp file on shutdown: " + e.getMessage());
+                }
+            }
+            log(" - Shutdown hook completed");
+        }, "mvnw-downloader-shutdown-hook"));
+    }
 
     /**
      * Main.
@@ -45,6 +72,7 @@ public final class MavenWrapperDownloader {
      * @param args the args
      */
     public static void main(String[] args) {
+        registerShutdownHook();
         log("Apache Maven Wrapper Downloader " + WRAPPER_VERSION);
 
         if (args.length != 2) {
@@ -94,12 +122,17 @@ public final class MavenWrapperDownloader {
         Path temp = wrapperJarPath
                 .getParent()
                 .resolve(wrapperJarPath.getFileName() + "."
-                        + Long.toUnsignedString(ThreadLocalRandom.current().nextLong()) + ".tmp");
-        try (InputStream inStream = wrapperUrl.openStream()) {
+                        + UUID.randomUUID() + ".tmp");
+        CURRENT_TEMP.set(temp);
+        final java.net.URLConnection connection = wrapperUrl.openConnection();
+        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        connection.setReadTimeout(READ_TIMEOUT_MS);
+        try (InputStream inStream = connection.getInputStream()) {
             Files.copy(inStream, temp, StandardCopyOption.REPLACE_EXISTING);
             Files.move(temp, wrapperJarPath, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temp);
+            CURRENT_TEMP.compareAndSet(temp, null);
         }
         log(" - Downloader complete");
     }

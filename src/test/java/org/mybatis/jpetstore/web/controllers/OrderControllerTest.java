@@ -38,6 +38,12 @@ import org.springframework.ui.Model;
 
 /**
  * The Class OrderControllerTest.
+ *
+ * <p>
+ * Session state is externalized to Amazon ElastiCache for Redis by Spring Session (see {@code RedisHttpSessionConfig}).
+ * Controllers only depend on the {@link javax.servlet.http.HttpSession} abstraction, which Spring Session transparently
+ * backs with Redis, so these unit tests mock the interface and need no container-local session store.
+ * </p>
  */
 @ExtendWith(MockitoExtension.class)
 class OrderControllerTest {

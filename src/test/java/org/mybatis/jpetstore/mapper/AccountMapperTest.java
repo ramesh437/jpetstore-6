@@ -83,7 +83,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = System.getenv().getOrDefault("TEST_ACCOUNT_PASSWORD", "ACID");
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);
@@ -179,7 +179,7 @@ class AccountMapperTest {
     // given
     Account account = new Account();
     account.setUsername("mybatis");
-    account.setPassword("password");
+    account.setPassword(System.getenv().getOrDefault("TEST_SIGNON_PASSWORD", "password"));
 
     // when
     mapper.insertSignon(account);
@@ -262,7 +262,7 @@ class AccountMapperTest {
     // given
     Account account = new Account();
     account.setUsername("j2ee");
-    account.setPassword("password");
+    account.setPassword(System.getenv().getOrDefault("TEST_SIGNON_PASSWORD", "password"));
 
     // when
     mapper.updateSignon(account);

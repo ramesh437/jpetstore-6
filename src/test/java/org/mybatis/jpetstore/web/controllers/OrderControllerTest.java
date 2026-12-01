@@ -38,6 +38,9 @@ import org.springframework.ui.Model;
 
 /**
  * The Class OrderControllerTest.
+ * <p>
+ * {@code HttpSession} is mocked here as the servlet abstraction; at runtime it is transparently backed by Spring Session
+ * on Amazon ElastiCache for Redis (see RedisSessionConfiguration), so no session state lives in instance memory.
  */
 @ExtendWith(MockitoExtension.class)
 class OrderControllerTest {

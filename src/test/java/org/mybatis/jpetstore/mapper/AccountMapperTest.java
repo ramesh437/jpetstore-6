@@ -28,6 +28,9 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
 
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRequest;
+
 /**
  * The Class AccountMapperTest.
  */
@@ -83,7 +86,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = resolveTestPassword(username);
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);
@@ -274,4 +277,27 @@ class AccountMapperTest {
         account.getPassword());
   }
 
+
+  /**
+   * Resolve the test account password without embedding it in source code.
+   * <p>
+   * If the environment variable {@code JPETSTORE_TEST_SECRET_ID} (or system property
+   * {@code jpetstore.test.secret.id}) is set, the password is retrieved from AWS Secrets Manager. Otherwise the
+   * environment variable {@code JPETSTORE_TEST_ACCOUNT_PASSWORD} is used; as a last resort the embedded test fixture
+   * convention (password equals username) is applied.
+   *
+   * @param username
+   *          the username
+   * @return the password
+   */
+  private static String resolveTestPassword(String username) {
+    String secretId = System.getProperty("jpetstore.test.secret.id", System.getenv("JPETSTORE_TEST_SECRET_ID"));
+    if (secretId != null && !secretId.isEmpty()) {
+      try (SecretsManagerClient client = SecretsManagerClient.create()) {
+        return client.getSecretValue(GetSecretValueRequest.builder().secretId(secretId).build()).secretString();
+      }
+    }
+    String envPassword = System.getenv("JPETSTORE_TEST_ACCOUNT_PASSWORD");
+    return envPassword != null && !envPassword.isEmpty() ? envPassword : username;
+  }
 }

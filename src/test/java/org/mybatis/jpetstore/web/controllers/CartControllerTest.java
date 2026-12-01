@@ -100,6 +100,8 @@ class CartControllerTest {
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
     assertThat(model.asMap().get("cart")).isSameAs(cart);
+    // Cart must be re-bound so the change is persisted to the external (Redis) session store
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
   }
 
   /**
@@ -121,6 +123,8 @@ class CartControllerTest {
 
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(2);
+    // Cart must be re-bound so the change is persisted to the external (Redis) session store
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
     org.mockito.Mockito.verifyNoInteractions(catalogService);
   }
 
@@ -157,6 +161,8 @@ class CartControllerTest {
 
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.containsItemId("EST-1")).isFalse();
+    // Cart must be re-bound so the change is persisted to the external (Redis) session store
+    org.mockito.Mockito.verify(session).setAttribute("cart", cart);
     assertThat(model.asMap().get("cart")).isSameAs(cart);
   }
 

@@ -18,8 +18,12 @@ package org.mybatis.jpetstore.web.controllers;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import javax.servlet.http.HttpSession;
+
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 
 import org.mybatis.jpetstore.domain.Cart;
 import org.mybatis.jpetstore.domain.Order;
@@ -53,9 +57,11 @@ public class OrderController {
   /** The error view. */
   private static final String ERROR_VIEW = "common/Error";
 
-  /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  /** Bounded cache holding the static card type list (size-limited with eviction). */
+  private static final Cache<String, List<String>> CARD_TYPE_LIST_CACHE = CacheBuilder.newBuilder().maximumSize(10)
+      .expireAfterAccess(1, TimeUnit.HOURS).build();
+  /** The card type list key. */
+  private static final String CARD_TYPE_LIST_KEY = "cardTypes";
 
   /** The order service. */
   @Autowired
@@ -111,7 +117,7 @@ public class OrderController {
       order.initOrder(accountSession.getAccount(), cart);
       session.setAttribute("order", order);
       model.addAttribute("order", order);
-      model.addAttribute("creditCardTypes", CARD_TYPE_LIST);
+      model.addAttribute("creditCardTypes", getCardTypeList());
       return NEW_ORDER_VIEW;
     }
     model.addAttribute("message", "An order could not be created because a cart could not be found.");
@@ -233,6 +239,16 @@ public class OrderController {
       model.addAttribute("message", "You may only view your own orders.");
       return ERROR_VIEW;
     }
+  }
+
+
+  private static List<String> getCardTypeList() {
+    List<String> list = CARD_TYPE_LIST_CACHE.getIfPresent(CARD_TYPE_LIST_KEY);
+    if (list == null) {
+      list = Collections.unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+      CARD_TYPE_LIST_CACHE.put(CARD_TYPE_LIST_KEY, list);
+    }
+    return list;
   }
 
 }

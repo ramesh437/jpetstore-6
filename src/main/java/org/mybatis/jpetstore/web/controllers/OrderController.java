@@ -18,6 +18,7 @@ package org.mybatis.jpetstore.web.controllers;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpSession;
 
@@ -53,9 +54,17 @@ public class OrderController {
   /** The error view. */
   private static final String ERROR_VIEW = "common/Error";
 
-  /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  /** Maximum number of entries allowed in the card type list (bounds memory use). */
+  private static final int MAX_LIST_SIZE = 50;
+  /** The card type list (bounded, overridable via APP_CARD_TYPES env var, comma separated). */
+  private static final List<String> CARD_TYPE_LIST = boundedList(System.getenv("APP_CARD_TYPES"),
+      "Visa,MasterCard,American Express");
+
+  private static List<String> boundedList(String configured, String defaults) {
+    String source = configured == null || configured.trim().isEmpty() ? defaults : configured;
+    return Collections.unmodifiableList(Arrays.stream(source.split(",")).map(String::trim).filter(s -> !s.isEmpty())
+        .limit(MAX_LIST_SIZE).collect(Collectors.toList()));
+  }
 
   /** The order service. */
   @Autowired

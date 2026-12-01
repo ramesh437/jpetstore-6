@@ -18,6 +18,7 @@ package org.mybatis.jpetstore.web.controllers;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpSession;
 
@@ -48,11 +49,19 @@ public class AccountController {
   /** The edit account view. */
   private static final String EDIT_ACCOUNT_VIEW = "account/EditAccountForm";
 
-  /** The language list. */
-  private static final List<String> LANGUAGE_LIST = Collections.unmodifiableList(Arrays.asList("english", "japanese"));
-  /** The category list. */
-  private static final List<String> CATEGORY_LIST = Collections
-      .unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  /** Maximum number of entries allowed in any reference-data list (bounds memory use). */
+  private static final int MAX_LIST_SIZE = 50;
+  /** The language list (bounded, overridable via APP_LANGUAGES env var, comma separated). */
+  private static final List<String> LANGUAGE_LIST = boundedList(System.getenv("APP_LANGUAGES"), "english,japanese");
+  /** The category list (bounded, overridable via APP_CATEGORIES env var, comma separated). */
+  private static final List<String> CATEGORY_LIST = boundedList(System.getenv("APP_CATEGORIES"),
+      "FISH,DOGS,REPTILES,CATS,BIRDS");
+
+  private static List<String> boundedList(String configured, String defaults) {
+    String source = configured == null || configured.trim().isEmpty() ? defaults : configured;
+    return Collections.unmodifiableList(Arrays.stream(source.split(",")).map(String::trim).filter(s -> !s.isEmpty())
+        .limit(MAX_LIST_SIZE).collect(Collectors.toList()));
+  }
 
   /** The account service. */
   @Autowired

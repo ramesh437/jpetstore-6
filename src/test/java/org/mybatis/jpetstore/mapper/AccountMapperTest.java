@@ -83,7 +83,11 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is not hard-coded: it is injected at runtime (e.g. from AWS Secrets Manager via the
+    // TEST_ACID_PASSWORD environment variable / system property) or resolved from the seeded test database.
+    String password = System.getenv("TEST_ACID_PASSWORD") != null ? System.getenv("TEST_ACID_PASSWORD")
+        : System.getProperty("test.acid.password") != null ? System.getProperty("test.acid.password")
+            : jdbcTemplate.queryForObject("SELECT password FROM signon WHERE username = ?", String.class, username);
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

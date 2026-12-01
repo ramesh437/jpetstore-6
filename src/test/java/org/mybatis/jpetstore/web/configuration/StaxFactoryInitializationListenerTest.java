@@ -24,27 +24,29 @@ import org.junit.jupiter.api.Test;
 class StaxFactoryInitializationListenerTest {
 
   /**
-   * Context initialized sets stax factory properties.
+   * Context initialized clears stax factory properties so the JDK default is used.
    */
   @Test
-  void contextInitializedSetsStaxFactoryProperties() {
+  void contextInitializedClearsStaxFactoryProperties() {
     String xmlInputFactory = System.getProperty("javax.xml.stream.XMLInputFactory");
     String xmlOutputFactory = System.getProperty("javax.xml.stream.XMLOutputFactory");
     String xmlEventFactory = System.getProperty("javax.xml.stream.XMLEventFactory");
 
     try {
-      System.clearProperty("javax.xml.stream.XMLInputFactory");
-      System.clearProperty("javax.xml.stream.XMLOutputFactory");
-      System.clearProperty("javax.xml.stream.XMLEventFactory");
+      // Pre-set properties to simulate a container that may have set them
+      System.setProperty("javax.xml.stream.XMLInputFactory", "some.old.Factory");
+      System.setProperty("javax.xml.stream.XMLOutputFactory", "some.old.Factory");
+      System.setProperty("javax.xml.stream.XMLEventFactory", "some.old.Factory");
 
       new StaxFactoryInitializationListener().contextInitialized(null);
 
-      Assertions.assertEquals("com.sun.xml.internal.stream.XMLInputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLInputFactory"));
-      Assertions.assertEquals("com.sun.xml.internal.stream.XMLOutputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLOutputFactory"));
-      Assertions.assertEquals("com.sun.xml.internal.stream.events.XMLEventFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLEventFactory"));
+      // After contextInitialized, properties should be cleared so JDK default is used
+      Assertions.assertNull(System.getProperty("javax.xml.stream.XMLInputFactory"),
+          "XMLInputFactory property should be cleared");
+      Assertions.assertNull(System.getProperty("javax.xml.stream.XMLOutputFactory"),
+          "XMLOutputFactory property should be cleared");
+      Assertions.assertNull(System.getProperty("javax.xml.stream.XMLEventFactory"),
+          "XMLEventFactory property should be cleared");
     } finally {
       restoreProperty("javax.xml.stream.XMLInputFactory", xmlInputFactory);
       restoreProperty("javax.xml.stream.XMLOutputFactory", xmlOutputFactory);

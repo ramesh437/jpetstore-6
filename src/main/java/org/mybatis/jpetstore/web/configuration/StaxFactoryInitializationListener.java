@@ -15,9 +15,9 @@
  */
 package org.mybatis.jpetstore.web.configuration;
 
-import javax.servlet.ServletContextEvent;
-import javax.servlet.ServletContextListener;
-import javax.servlet.annotation.WebListener;
+import jakarta.servlet.ServletContextEvent;
+import jakarta.servlet.ServletContextListener;
+import jakarta.servlet.annotation.WebListener;
 
 /**
  * The Class StaxFactoryInitializationListener.
@@ -27,11 +27,15 @@ public class StaxFactoryInitializationListener implements ServletContextListener
 
   @Override
   public void contextInitialized(ServletContextEvent sce) {
-    // Force Java 17 / Payara to explicitly use the JDK's built-in StAX factory
-    // instead of searching via the broken OSGi/HK2 service loader context.
-    System.setProperty("javax.xml.stream.XMLInputFactory", "com.sun.xml.internal.stream.XMLInputFactoryImpl");
-    System.setProperty("javax.xml.stream.XMLOutputFactory", "com.sun.xml.internal.stream.XMLOutputFactoryImpl");
-    System.setProperty("javax.xml.stream.XMLEventFactory", "com.sun.xml.internal.stream.events.XMLEventFactoryImpl");
+    // Use the standard JDK StAX factory class names that are available in Java 9+.
+    // The com.sun.xml.internal.* classes were removed from the public API in Java 9+;
+    // use the standard javax.xml.stream system properties with the JDK's built-in
+    // implementation class names that are accessible via the module system.
+    // Clearing these properties allows the JDK's default ServiceLoader to pick the
+    // correct implementation, which is the safest approach for Java 25.
+    System.clearProperty("javax.xml.stream.XMLInputFactory");
+    System.clearProperty("javax.xml.stream.XMLOutputFactory");
+    System.clearProperty("javax.xml.stream.XMLEventFactory");
   }
 
   @Override

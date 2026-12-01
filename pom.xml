@@ -23,7 +23,7 @@
   <parent>
     <groupId>org.mybatis</groupId>
     <artifactId>mybatis-parent</artifactId>
-    <version>53</version>
+    <version>43</version>
     <relativePath />
   </parent>
 
@@ -59,8 +59,11 @@
 
   <properties>
     <!-- Java Usage -->
-    <java.version>11</java.version>
-    <java.release.version>11</java.release.version>
+    <java.version>25</java.version>
+    <java.release.version>25</java.release.version>
+    <maven.compiler.source>25</maven.compiler.source>
+    <maven.compiler.target>25</maven.compiler.target>
+    <maven.compiler.release>25</maven.compiler.release>
 
     <!-- Configuration -->
     <clirr.comparisonVersion>6.0.2</clirr.comparisonVersion>
@@ -73,7 +76,7 @@
     <hsqldb.version>2.7.4</hsqldb.version>
     <mockito.version>5.24.0</mockito.version>
     <slf4j.version>2.0.20</slf4j.version>
-    <spring.version>5.3.39</spring.version>
+    <spring.version>6.2.8</spring.version>
 
     <!-- Plugin Versions -->
     <cargo-maven3-plugin.version>1.10.30</cargo-maven3-plugin.version>
@@ -110,7 +113,7 @@
     <dependency>
       <groupId>org.mybatis</groupId>
       <artifactId>mybatis-spring</artifactId>
-      <version>2.1.2</version>
+      <version>3.0.4</version>
     </dependency>
 
     <dependency>
@@ -154,13 +157,13 @@
     <dependency>
       <groupId>jakarta.servlet.jsp</groupId>
       <artifactId>jakarta.servlet.jsp-api</artifactId>
-      <version>2.3.6</version>
+      <version>3.1.1</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>jakarta.servlet</groupId>
       <artifactId>jakarta.servlet-api</artifactId>
-      <version>4.0.4</version>
+      <version>6.1.0</version>
       <scope>provided</scope>
     </dependency>
 
@@ -205,7 +208,7 @@
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter-engine</artifactId>
-      <version>6.1.3</version>
+      <version>5.11.4</version>
       <scope>test</scope>
     </dependency>
 
@@ -255,6 +258,14 @@
     <finalName>jpetstore</finalName>
     <pluginManagement>
       <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.13.0</version>
+          <configuration>
+            <release>25</release>
+          </configuration>
+        </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-war-plugin</artifactId>
@@ -326,12 +337,39 @@
 
   <profiles>
 
-    <!-- Profiles for Application Server (tomcat first as preferred then alpha order) -->
+    <!-- Profiles for Application Server (tomcat10 first as preferred for Jakarta EE 10 / Java 25) -->
     <profile>
-      <id>tomcat9</id>
+      <id>tomcat10</id>
       <activation>
         <activeByDefault>true</activeByDefault>
       </activation>
+      <properties>
+        <tomcat.major-version>10</tomcat.major-version>
+        <tomcat.version>10.1.42</tomcat.version>
+        <cargo.maven.containerId>tomcat${tomcat.major-version}x</cargo.maven.containerId>
+        <cargo.maven.containerUrl>https://repo1.maven.org/maven2/org/apache/tomcat/tomcat/${tomcat.version}/tomcat-${tomcat.version}.zip</cargo.maven.containerUrl>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.cargo</groupId>
+            <artifactId>cargo-maven3-plugin</artifactId>
+            <configuration>
+              <container>
+                <containerId>${cargo.maven.containerId}</containerId>
+                <type>installed</type>
+                <zipUrlInstaller>
+                  <url>${cargo.maven.containerUrl}</url>
+                </zipUrlInstaller>
+              </container>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>tomcat9</id>
       <properties>
         <tomcat.major-version>9</tomcat.major-version>
         <tomcat.version>9.0.120</tomcat.version>

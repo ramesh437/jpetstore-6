@@ -25,10 +25,25 @@
          http://www.springframework.org/schema/mvc http://www.springframework.org/schema/mvc/spring-mvc.xsd
          http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
 
-    <mvc:annotation-driven />
+    <mvc:annotation-driven>
+        <mvc:argument-resolvers>
+            <bean class="org.mybatis.jpetstore.web.session.UserSessionArgumentResolver" />
+        </mvc:argument-resolvers>
+    </mvc:annotation-driven>
     <mvc:default-servlet-handler />
 
     <context:component-scan base-package="org.mybatis.jpetstore.web.controllers" />
+
+    <!-- Session state is kept in Memorystore for Redis (REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_SSL_ENABLED,
+         SESSION_TTL_SECONDS environment variables) instead of the in-memory HTTP session -->
+    <context:component-scan base-package="org.mybatis.jpetstore.web.session" />
+
+    <mvc:interceptors>
+        <mvc:interceptor>
+            <mvc:mapping path="/**" />
+            <ref bean="userSessionInterceptor" />
+        </mvc:interceptor>
+    </mvc:interceptors>
 
     <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
         <property name="prefix" value="/WEB-INF/jsp/" />

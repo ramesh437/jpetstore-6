@@ -23,10 +23,11 @@ import java.net.Authenticator;
 import java.net.PasswordAuthentication;
 import java.net.URI;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
 
 /**
  * The Class MavenWrapperDownloader.
@@ -36,8 +37,17 @@ public final class MavenWrapperDownloader {
     /** The wrapper version. */
     private static final String WRAPPER_VERSION = "3.3.4";
 
+    /** Connect timeout in milliseconds (overridable via MVNW_CONNECT_TIMEOUT_MS). */
+    private static final int CONNECT_TIMEOUT_MS = getTimeout("MVNW_CONNECT_TIMEOUT_MS", 10000);
+
+    /** Read timeout in milliseconds (overridable via MVNW_READ_TIMEOUT_MS). */
+    private static final int READ_TIMEOUT_MS = getTimeout("MVNW_READ_TIMEOUT_MS", 30000);
+
     /** The verbose. */
     private static final boolean VERBOSE = Boolean.parseBoolean(System.getenv("MVNW_VERBOSE"));
+
+    /** Temp file currently being written; cleaned up by the shutdown hook on SIGTERM/SIGINT. */
+    private static volatile Path currentTempFile;
 
     /**
      * Main.
@@ -45,11 +55,28 @@ public final class MavenWrapperDownloader {
      * @param args the args
      */
     public static void main(String[] args) {
+        // Graceful shutdown: on SIGTERM/SIGINT release in-flight resources (partial downloads).
+        Runtime.getRuntime().addShutdownHook(new Thread(MavenWrapperDownloader::cleanup,
+                "mvnw-downloader-shutdown-hook"));
+        final int exitCode = run(args);
+        if (exitCode != 0) {
+            // Runtime.exit triggers the registered shutdown hook before terminating.
+            Runtime.getRuntime().exit(exitCode);
+        }
+    }
+
+    /**
+     * Runs the downloader.
+     *
+     * @param args the args
+     * @return the process exit code
+     */
+    private static int run(String[] args) {
         log("Apache Maven Wrapper Downloader " + WRAPPER_VERSION);
 
         if (args.length != 2) {
             System.err.println(" - ERROR wrapperUrl or wrapperJarPath parameter missing");
-            System.exit(1);
+            return 1;
         }
 
         try {
@@ -62,12 +89,27 @@ public final class MavenWrapperDownloader {
             }
             downloadFileFromURL(wrapperUrl, wrapperJarPath);
             log("Done");
+            return 0;
         } catch (IOException e) {
             System.err.println("- Error downloading: " + e.getMessage());
             if (VERBOSE) {
                 e.printStackTrace();
             }
-            System.exit(1);
+            return 1;
+        }
+    }
+
+    /**
+     * Shutdown cleanup: removes any partially downloaded temp file.
+     */
+    private static void cleanup() {
+        final Path temp = currentTempFile;
+        if (temp != null) {
+            try {
+                Files.deleteIfExists(temp);
+            } catch (IOException e) {
+                // best effort during shutdown
+            }
         }
     }
 
@@ -94,14 +136,35 @@ public final class MavenWrapperDownloader {
         Path temp = wrapperJarPath
                 .getParent()
                 .resolve(wrapperJarPath.getFileName() + "."
-                        + Long.toUnsignedString(ThreadLocalRandom.current().nextLong()) + ".tmp");
-        try (InputStream inStream = wrapperUrl.openStream()) {
+                        + UUID.randomUUID() + ".tmp");
+        currentTempFile = temp;
+        final URLConnection connection = wrapperUrl.openConnection();
+        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        connection.setReadTimeout(READ_TIMEOUT_MS);
+        try (InputStream inStream = connection.getInputStream()) {
             Files.copy(inStream, temp, StandardCopyOption.REPLACE_EXISTING);
             Files.move(temp, wrapperJarPath, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temp);
+            currentTempFile = null;
         }
         log(" - Downloader complete");
+    }
+
+    /**
+     * Gets a timeout from an environment variable.
+     *
+     * @param envName the env name
+     * @param defaultValue the default value in milliseconds
+     * @return the timeout in milliseconds
+     */
+    private static int getTimeout(String envName, int defaultValue) {
+        try {
+            final String value = System.getenv(envName);
+            return value == null ? defaultValue : Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
     }
 
     /**

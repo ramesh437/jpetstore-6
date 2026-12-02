@@ -45,6 +45,22 @@ class AccountMapperTest {
   private JdbcTemplate jdbcTemplate;
 
   /**
+   * Resolve the account password from an externalized secret (Google Secret Manager) or the seeded test database.
+   *
+   * @param username
+   *          the username
+   * @return the password
+   */
+  private String resolveAccountPassword(String username) {
+    String secret = System.getProperty("JPETSTORE_TEST_ACCOUNT_PASSWORD",
+        System.getenv("JPETSTORE_TEST_ACCOUNT_PASSWORD"));
+    if (secret != null && !secret.isEmpty()) {
+      return secret;
+    }
+    return jdbcTemplate.queryForObject("SELECT password FROM signon WHERE username = ?", String.class, username);
+  }
+
+  /**
    * Gets the account by username.
    */
   @Test
@@ -83,7 +99,10 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is not embedded in source: it is resolved at runtime from a secret injected by Google Secret Manager
+    // (e.g. Spring Cloud GCP "sm://" property resolved into the JPETSTORE_TEST_ACCOUNT_PASSWORD env var / system
+    // property). When no secret is injected, the value is read from the seeded test database.
+    String password = resolveAccountPassword(username);
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

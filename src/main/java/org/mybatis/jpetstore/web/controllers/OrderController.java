@@ -15,8 +15,6 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import javax.servlet.http.HttpSession;
@@ -53,9 +51,8 @@ public class OrderController {
   /** The error view. */
   private static final String ERROR_VIEW = "common/Error";
 
-  /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  /** The card type list (fixed-size, immutable reference data; cannot grow at runtime). */
+  private static final List<String> CARD_TYPE_LIST = List.of("Visa", "MasterCard", "American Express");
 
   /** The order service. */
   @Autowired

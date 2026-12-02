@@ -83,7 +83,10 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Credential is resolved from the environment (injected from AWS Secrets Manager at runtime, e.g. via ECS/EKS
+    // secret injection) instead of being hard-coded; falls back to the seeded test-data value for local runs.
+    String password = System.getProperty("test.account.password",
+        System.getenv().getOrDefault("TEST_ACCOUNT_PASSWORD", "ACID"));
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

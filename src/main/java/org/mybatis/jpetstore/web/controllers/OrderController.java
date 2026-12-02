@@ -54,8 +54,8 @@ public class OrderController {
   private static final String ERROR_VIEW = "common/Error";
 
   /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  private static final List<String> CARD_TYPE_LIST = ReferenceDataCache.getList("cardTypes",
+      Collections.unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express")));
 
   /** The order service. */
   @Autowired

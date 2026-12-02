@@ -23,4 +23,8 @@ services:
       context: .
     ports:
       - 8080:8080
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-localhost}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_SSL=${REDIS_SSL:-false}
     restart: always

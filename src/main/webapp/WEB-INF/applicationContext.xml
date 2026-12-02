@@ -28,6 +28,24 @@
      http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
      http://mybatis.org/schema/mybatis-spring http://mybatis.org/schema/mybatis-spring.xsd">
 
+    <!-- resolve ${...} placeholders from environment variables / system properties -->
+    <context:property-placeholder ignore-unresolvable="true" />
+
+    <!-- Spring Session backed by Redis (Amazon ElastiCache); configured through environment variables -->
+    <bean id="redisConnectionFactory" class="org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory">
+        <property name="hostName" value="${REDIS_HOST:localhost}" />
+        <property name="port" value="${REDIS_PORT:6379}" />
+        <property name="useSsl" value="${REDIS_SSL:false}" />
+    </bean>
+    <bean class="org.springframework.session.data.redis.config.annotation.web.http.RedisHttpSessionConfiguration">
+        <property name="maxInactiveIntervalInSeconds" value="${SESSION_TIMEOUT_SECONDS:1800}" />
+        <property name="redisNamespace" value="${SPRING_SESSION_NAMESPACE:jpetstore:session}" />
+    </bean>
+    <!-- ElastiCache does not allow the CONFIG command used for keyspace notifications setup -->
+    <bean id="configureRedisAction" class="org.springframework.beans.factory.config.FieldRetrievingFactoryBean">
+        <property name="staticField" value="org.springframework.session.data.redis.config.ConfigureRedisAction.NO_OP" />
+    </bean>
+
     <jdbc:embedded-database id="dataSource">
         <jdbc:script location="classpath:database/jpetstore-hsqldb-schema.sql"/>
         <jdbc:script location="classpath:database/jpetstore-hsqldb-dataload.sql"/>

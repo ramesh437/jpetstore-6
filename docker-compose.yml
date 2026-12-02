@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  automation-contai2026120216221:
+    image: automation-contai2026120216221:latest
+    container_name: automation-contai2026120216221
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - TZ=UTC
+      - REDIS_HOST=${REDIS_HOST:-host.docker.internal}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_SSL=${REDIS_SSL:-false}
+      - SESSION_TIMEOUT_SECONDS=${SESSION_TIMEOUT_SECONDS:-1800}
+      - SPRING_SESSION_NAMESPACE=${SPRING_SESSION_NAMESPACE:-jpetstore:session}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - tomcat-logs:/opt/tomcat/logs
+    networks:
+      - app-network
+    restart: unless-stopped
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  tomcat-logs:

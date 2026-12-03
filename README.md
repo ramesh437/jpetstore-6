@@ -36,7 +36,7 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
 - Startup the Tomcat server and deploy web application
 
   ```
-  $ ./mvnw cargo:run -P tomcat9
+  $ ./mvnw cargo:run -P tomcat10
   ```
 
   > Note:
@@ -45,7 +45,7 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
   >
   > | Profile             | Description                         |
   > | ------------------- | ----------------------------------- |
-  > | tomcat9 (preferred) | Running under the Tomcat 9.0        |
+  > | tomcat10 (preferred)| Running under the Tomcat 10.1       |
   > | glassfish5          | Running under the GlassFish 5       |
   > | jetty12-ee8         | Running under the Jetty 12          |
   > | liberty26-ee8       | Running under the WebSphere Liberty |
@@ -75,5 +75,5 @@ docker compose up -d
 Perform integration tests for screen transition.
 
 ```
-$ ./mvnw clean verify -P tomcat9
+$ ./mvnw clean verify -P tomcat10
 ```

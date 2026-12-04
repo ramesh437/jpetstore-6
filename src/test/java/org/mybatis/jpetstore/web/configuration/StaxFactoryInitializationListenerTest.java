@@ -24,10 +24,10 @@ import org.junit.jupiter.api.Test;
 class StaxFactoryInitializationListenerTest {
 
   /**
-   * Context initialized sets stax factory properties.
+   * Context initialized does not set internal StAX factory properties.
    */
   @Test
-  void contextInitializedSetsStaxFactoryProperties() {
+  void contextInitializedDoesNotSetStaxFactoryProperties() {
     String xmlInputFactory = System.getProperty("javax.xml.stream.XMLInputFactory");
     String xmlOutputFactory = System.getProperty("javax.xml.stream.XMLOutputFactory");
     String xmlEventFactory = System.getProperty("javax.xml.stream.XMLEventFactory");
@@ -39,12 +39,11 @@ class StaxFactoryInitializationListenerTest {
 
       new StaxFactoryInitializationListener().contextInitialized(null);
 
-      Assertions.assertEquals("com.sun.xml.internal.stream.XMLInputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLInputFactory"));
-      Assertions.assertEquals("com.sun.xml.internal.stream.XMLOutputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLOutputFactory"));
-      Assertions.assertEquals("com.sun.xml.internal.stream.events.XMLEventFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLEventFactory"));
+      // The listener should not set JDK-internal StAX factory class names,
+      // which are inaccessible on Java 17+ due to strong encapsulation.
+      Assertions.assertNull(System.getProperty("javax.xml.stream.XMLInputFactory"));
+      Assertions.assertNull(System.getProperty("javax.xml.stream.XMLOutputFactory"));
+      Assertions.assertNull(System.getProperty("javax.xml.stream.XMLEventFactory"));
     } finally {
       restoreProperty("javax.xml.stream.XMLInputFactory", xmlInputFactory);
       restoreProperty("javax.xml.stream.XMLOutputFactory", xmlOutputFactory);

@@ -83,7 +83,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = System.getenv().getOrDefault("TEST_DB_PASSWORD", "ACID");
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

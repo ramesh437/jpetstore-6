@@ -28,6 +28,8 @@
      http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
      http://mybatis.org/schema/mybatis-spring http://mybatis.org/schema/mybatis-spring.xsd">
 
+    <context:property-placeholder location="classpath:application.properties" />
+
     <jdbc:embedded-database id="dataSource">
         <jdbc:script location="classpath:database/jpetstore-hsqldb-schema.sql"/>
         <jdbc:script location="classpath:database/jpetstore-hsqldb-dataload.sql"/>
@@ -40,6 +42,16 @@
 
     <!-- enable component scanning and autowire (beware that this does not enable mapper scanning!) -->
     <context:component-scan base-package="org.mybatis.jpetstore.service" />
+
+    <!-- Redis connection for Spring Session (cr-java-0065) -->
+    <bean id="redisConnectionFactory" class="org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory" lazy-init="true">
+        <constructor-arg index="0">
+            <bean class="org.springframework.data.redis.connection.RedisStandaloneConfiguration">
+                <constructor-arg index="0" value="${spring.redis.host:localhost}" />
+                <constructor-arg index="1" value="${spring.redis.port:6379}" />
+            </bean>
+        </constructor-arg>
+    </bean>
 
     <!-- enable transaction demarcation with annotations -->
     <tx:annotation-driven />

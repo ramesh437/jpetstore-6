@@ -16,6 +16,7 @@
 package org.mybatis.jpetstore.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,9 +25,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
+import org.mybatis.jpetstore.util.TestSecretUtil;
 
 /**
  * The Class AccountServiceTest.
@@ -137,15 +140,19 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
 
-    // when
-    Account expectedAccount = new Account();
-    when(accountMapper.getAccountByUsernameAndPassword(username, password)).thenReturn(expectedAccount);
-    Account account = accountService.getAccount(username, password);
+    try (MockedStatic<TestSecretUtil> mocked = mockStatic(TestSecretUtil.class)) {
+      mocked.when(() -> TestSecretUtil.getPassword(username)).thenReturn("test-password");
+      String password = TestSecretUtil.getPassword(username);
 
-    // then
-    assertThat(account).isSameAs(expectedAccount);
+      // when
+      Account expectedAccount = new Account();
+      when(accountMapper.getAccountByUsernameAndPassword(username, password)).thenReturn(expectedAccount);
+      Account account = accountService.getAccount(username, password);
+
+      // then
+      assertThat(account).isSameAs(expectedAccount);
+    }
   }
 
 }

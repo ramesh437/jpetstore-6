@@ -31,6 +31,9 @@
     <listener>
         <listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
     </listener>
+    <listener>
+        <listener-class>org.springframework.session.web.context.AbstractHttpSessionEventPublisher</listener-class>
+    </listener>
 
     <servlet>
         <servlet-name>dispatcher</servlet-name>

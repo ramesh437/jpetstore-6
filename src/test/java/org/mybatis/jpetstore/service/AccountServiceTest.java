@@ -27,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
+import org.mybatis.jpetstore.util.SecretManagerUtil;
 
 /**
  * The Class AccountServiceTest.
@@ -137,7 +138,7 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password = SecretManagerUtil.getTestPassword();
 
     // when
     Account expectedAccount = new Account();

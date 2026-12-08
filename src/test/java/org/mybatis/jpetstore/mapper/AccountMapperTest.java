@@ -83,7 +83,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = TestSecretLoader.getPassword(); // aborts the test if no secret is available
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

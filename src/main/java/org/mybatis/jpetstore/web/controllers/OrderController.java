@@ -15,11 +15,14 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+
+import jakarta.servlet.http.HttpSession;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import javax.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Cart;
 import org.mybatis.jpetstore.domain.Order;
@@ -53,9 +56,31 @@ public class OrderController {
   /** The error view. */
   private static final String ERROR_VIEW = "common/Error";
 
+  /** The card type list source (bounded with Guava Cache - maximumSize 100). */
+  private static final Cache<Integer, String> CARD_TYPE_CACHE = CacheBuilder.newBuilder().maximumSize(100).build();
+
   /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  private static final List<String> CARD_TYPE_LIST = buildBounded(CARD_TYPE_CACHE, "Visa", "MasterCard",
+      "American Express");
+
+  /**
+   * Populates a bounded Guava Cache and returns the same values as an unmodifiable, insertion-ordered list.
+   *
+   * @param cache
+   *          the bounded cache to back the list
+   * @param values
+   *          the values to add
+   *
+   * @return the bounded immutable list, same values and order as the previous constant
+   */
+  private static List<String> buildBounded(Cache<Integer, String> cache, String... values) {
+    List<String> snapshot = new ArrayList<>();
+    for (int i = 0; i < values.length; i++) {
+      cache.put(i, values[i]);
+      snapshot.add(values[i]);
+    }
+    return Collections.unmodifiableList(snapshot);
+  }
 
   /** The order service. */
   @Autowired

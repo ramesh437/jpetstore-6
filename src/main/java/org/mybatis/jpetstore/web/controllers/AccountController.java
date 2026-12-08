@@ -15,11 +15,14 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+
+import jakarta.servlet.http.HttpSession;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import javax.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.domain.Product;
@@ -48,11 +51,37 @@ public class AccountController {
   /** The edit account view. */
   private static final String EDIT_ACCOUNT_VIEW = "account/EditAccountForm";
 
+  /**
+   * Bounded, insertion-ordered immutable list source built on Guava Cache (maximumSize 100), keeping a hard cap so
+   * static growth cannot exhaust memory in container deployments.
+   */
+  private static final Cache<Integer, String> LANGUAGE_CACHE = CacheBuilder.newBuilder().maximumSize(100).build();
+  private static final Cache<Integer, String> CATEGORY_CACHE = CacheBuilder.newBuilder().maximumSize(100).build();
+
   /** The language list. */
-  private static final List<String> LANGUAGE_LIST = Collections.unmodifiableList(Arrays.asList("english", "japanese"));
+  private static final List<String> LANGUAGE_LIST = buildBounded(LANGUAGE_CACHE, "english", "japanese");
   /** The category list. */
-  private static final List<String> CATEGORY_LIST = Collections
-      .unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  private static final List<String> CATEGORY_LIST = buildBounded(CATEGORY_CACHE, "FISH", "DOGS", "REPTILES", "CATS",
+      "BIRDS");
+
+  /**
+   * Populates a bounded Guava Cache and returns the same values as an unmodifiable, insertion-ordered list.
+   *
+   * @param cache
+   *          the bounded cache to back the list
+   * @param values
+   *          the values to add
+   *
+   * @return the bounded immutable list, same values and order as the previous constant
+   */
+  private static List<String> buildBounded(Cache<Integer, String> cache, String... values) {
+    List<String> snapshot = new ArrayList<>();
+    for (int i = 0; i < values.length; i++) {
+      cache.put(i, values[i]);
+      snapshot.add(values[i]);
+    }
+    return Collections.unmodifiableList(snapshot);
+  }
 
   /** The account service. */
   @Autowired

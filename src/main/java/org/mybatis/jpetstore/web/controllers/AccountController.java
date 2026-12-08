@@ -15,17 +15,19 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.domain.Product;
 import org.mybatis.jpetstore.service.AccountService;
 import org.mybatis.jpetstore.service.CatalogService;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.collect.Lists;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,10 +51,23 @@ public class AccountController {
   private static final String EDIT_ACCOUNT_VIEW = "account/EditAccountForm";
 
   /** The language list. */
-  private static final List<String> LANGUAGE_LIST = Collections.unmodifiableList(Arrays.asList("english", "japanese"));
+  private static final Cache<String, List<String>> LANGUAGE_LIST_CACHE = CacheBuilder.newBuilder()
+      .maximumSize(1)
+      .expireAfterWrite(2, TimeUnit.HOURS)
+      .build();
+  private static final List<String> LANGUAGE_LIST = Lists.newArrayList("english", "japanese");
+  static {
+    LANGUAGE_LIST_CACHE.put("languages", LANGUAGE_LIST);
+  }
   /** The category list. */
-  private static final List<String> CATEGORY_LIST = Collections
-      .unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  private static final Cache<String, List<String>> CATEGORY_LIST_CACHE = CacheBuilder.newBuilder()
+      .maximumSize(1)
+      .expireAfterWrite(2, TimeUnit.HOURS)
+      .build();
+  private static final List<String> CATEGORY_LIST = Lists.newArrayList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS");
+  static {
+    CATEGORY_LIST_CACHE.put("categories", CATEGORY_LIST);
+  }
 
   /** The account service. */
   @Autowired

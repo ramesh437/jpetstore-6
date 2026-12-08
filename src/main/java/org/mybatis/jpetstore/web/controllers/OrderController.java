@@ -15,16 +15,18 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Cart;
 import org.mybatis.jpetstore.domain.Order;
 import org.mybatis.jpetstore.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.collect.Lists;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,8 +56,14 @@ public class OrderController {
   private static final String ERROR_VIEW = "common/Error";
 
   /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  private static final Cache<String, List<String>> CARD_TYPE_LIST_CACHE = CacheBuilder.newBuilder()
+      .maximumSize(1)
+      .expireAfterWrite(2, TimeUnit.HOURS)
+      .build();
+  private static final List<String> CARD_TYPE_LIST = Lists.newArrayList("Visa", "MasterCard", "American Express");
+  static {
+    CARD_TYPE_LIST_CACHE.put("cardTypes", CARD_TYPE_LIST);
+  }
 
   /** The order service. */
   @Autowired

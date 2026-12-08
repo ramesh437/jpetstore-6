@@ -17,7 +17,12 @@ package org.mybatis.jpetstore.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.util.Map;
+
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +48,27 @@ class AccountMapperTest {
   /** The jdbc template. */
   @Autowired
   private JdbcTemplate jdbcTemplate;
+
+  /**
+   * Reads a secret value from GCP Secret Manager.
+   * Returns null when Secret Manager is unavailable (keeps the old failure path).
+   *
+   * @param secretId the name of the secret
+   * @return the secret value or null if the secret cannot be read
+   */
+  private static String getSecret(String secretId) {
+    try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+      String projectId = System.getenv("GCP_PROJECT_ID");
+      if (projectId == null || projectId.isEmpty()) {
+        return null;
+      }
+      SecretVersionName secretVersionName = SecretVersionName.of(projectId, secretId, "latest");
+      AccessSecretVersionResponse response = client.accessSecretVersion(secretVersionName);
+      return response.getPayload().getData().toStringUtf8();
+    } catch (IOException | RuntimeException e) {
+      return null;
+    }
+  }
 
   /**
    * Gets the account by username.
@@ -83,7 +109,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = getSecret("DB_PASSWORD_SECRET");
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

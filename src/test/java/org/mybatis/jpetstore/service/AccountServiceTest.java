@@ -20,6 +20,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,6 +47,27 @@ class AccountServiceTest {
   /** The account service. */
   @InjectMocks
   private AccountService accountService;
+
+  /**
+   * Reads a secret value from GCP Secret Manager.
+   * Returns null when Secret Manager is unavailable (keeps the old failure path).
+   *
+   * @param secretId the name of the secret
+   * @return the secret value or null if the secret cannot be read
+   */
+  private static String getSecret(String secretId) {
+    try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+      String projectId = System.getenv("GCP_PROJECT_ID");
+      if (projectId == null || projectId.isEmpty()) {
+        return null;
+      }
+      SecretVersionName secretVersionName = SecretVersionName.of(projectId, secretId, "latest");
+      AccessSecretVersionResponse response = client.accessSecretVersion(secretVersionName);
+      return response.getPayload().getData().toStringUtf8();
+    } catch (IOException | RuntimeException e) {
+      return null;
+    }
+  }
 
   /**
    * Should call the mapper to insert an account.
@@ -137,7 +164,7 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password = getSecret("DB_PASSWORD_SECRET");
 
     // when
     Account expectedAccount = new Account();

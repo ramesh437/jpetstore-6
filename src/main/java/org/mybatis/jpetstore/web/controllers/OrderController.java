@@ -15,11 +15,14 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+
+import jakarta.servlet.http.HttpSession;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
-import javax.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Cart;
 import org.mybatis.jpetstore.domain.Order;
@@ -54,8 +57,12 @@ public class OrderController {
   private static final String ERROR_VIEW = "common/Error";
 
   /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  private static final Cache<String, List<String>> CARD_TYPE_LIST = CacheBuilder.newBuilder().maximumSize(1).build();
+
+  static {
+    CARD_TYPE_LIST.put("cardTypes",
+        Collections.unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express")));
+  }
 
   /** The order service. */
   @Autowired
@@ -111,7 +118,7 @@ public class OrderController {
       order.initOrder(accountSession.getAccount(), cart);
       session.setAttribute("order", order);
       model.addAttribute("order", order);
-      model.addAttribute("creditCardTypes", CARD_TYPE_LIST);
+      model.addAttribute("creditCardTypes", CARD_TYPE_LIST.getIfPresent("cardTypes"));
       return NEW_ORDER_VIEW;
     }
     model.addAttribute("message", "An order could not be created because a cart could not be found.");

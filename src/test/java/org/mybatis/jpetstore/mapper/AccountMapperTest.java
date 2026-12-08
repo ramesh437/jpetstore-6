@@ -83,7 +83,10 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    org.junit.jupiter.api.Assumptions.assumeTrue(
+        System.getenv("GCP_PROJECT_ID") != null && System.getenv("DB_PASSWORD_SECRET") != null,
+        "GCP_PROJECT_ID and DB_PASSWORD_SECRET must be set to read the password from Google Secret Manager; not run here");
+    String password = SecretValueReader.password();
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

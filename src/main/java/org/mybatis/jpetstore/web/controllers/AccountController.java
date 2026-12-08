@@ -15,11 +15,14 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+
+import jakarta.servlet.http.HttpSession;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
-import javax.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.domain.Product;
@@ -49,10 +52,15 @@ public class AccountController {
   private static final String EDIT_ACCOUNT_VIEW = "account/EditAccountForm";
 
   /** The language list. */
-  private static final List<String> LANGUAGE_LIST = Collections.unmodifiableList(Arrays.asList("english", "japanese"));
+  private static final Cache<String, List<String>> LANGUAGE_LIST = CacheBuilder.newBuilder().maximumSize(1).build();
   /** The category list. */
-  private static final List<String> CATEGORY_LIST = Collections
-      .unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  private static final Cache<String, List<String>> CATEGORY_LIST = CacheBuilder.newBuilder().maximumSize(1).build();
+
+  static {
+    LANGUAGE_LIST.put("languages", Collections.unmodifiableList(Arrays.asList("english", "japanese")));
+    CATEGORY_LIST.put("categories",
+        Collections.unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS")));
+  }
 
   /** The account service. */
   @Autowired
@@ -123,8 +131,8 @@ public class AccountController {
    */
   @GetMapping("/new")
   public String newAccountForm(Model model) {
-    model.addAttribute("languages", LANGUAGE_LIST);
-    model.addAttribute("categories", CATEGORY_LIST);
+    model.addAttribute("languages", LANGUAGE_LIST.getIfPresent("languages"));
+    model.addAttribute("categories", CATEGORY_LIST.getIfPresent("categories"));
     model.addAttribute("account", new Account());
     return NEW_ACCOUNT_VIEW;
   }
@@ -159,8 +167,8 @@ public class AccountController {
     if (accountSession != null) {
       model.addAttribute("account", accountSession.getAccount());
     }
-    model.addAttribute("languages", LANGUAGE_LIST);
-    model.addAttribute("categories", CATEGORY_LIST);
+    model.addAttribute("languages", LANGUAGE_LIST.getIfPresent("languages"));
+    model.addAttribute("categories", CATEGORY_LIST.getIfPresent("categories"));
     return EDIT_ACCOUNT_VIEW;
   }
 

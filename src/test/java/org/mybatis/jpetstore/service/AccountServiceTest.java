@@ -27,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
+import org.mybatis.jpetstore.mapper.SecretValueReader;
 
 /**
  * The Class AccountServiceTest.
@@ -137,7 +138,10 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    org.junit.jupiter.api.Assumptions.assumeTrue(
+        System.getenv("GCP_PROJECT_ID") != null && System.getenv("DB_PASSWORD_SECRET") != null,
+        "GCP_PROJECT_ID and DB_PASSWORD_SECRET must be set to read the password from Google Secret Manager; not run here");
+    String password = SecretValueReader.password();
 
     // when
     Account expectedAccount = new Account();

@@ -20,6 +20,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +30,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRequest;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueResponse;
 
 /**
  * The Class AccountServiceTest.
@@ -137,7 +145,7 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password = getSecretPassword();
 
     // when
     Account expectedAccount = new Account();
@@ -148,4 +156,28 @@ class AccountServiceTest {
     assertThat(account).isSameAs(expectedAccount);
   }
 
+  /**
+   * Reads the password for the bar account from AWS Secrets Manager. The secret named by the DB_SECRET_NAME environment
+   * variable holds a JSON object with a "password" entry. The value is never logged.
+   */
+  private String getSecretPassword() {
+    try {
+      String secretName = System.getenv("DB_SECRET_NAME");
+      if (secretName == null || secretName.isBlank()) {
+        return null;
+      }
+      SecretsManagerClient secretsClient = SecretsManagerClient.create();
+      try {
+        GetSecretValueResponse response = secretsClient
+            .getSecretValue(GetSecretValueRequest.builder().secretId(secretName).build());
+        JsonNode secretJson = new ObjectMapper().readTree(response.secretString());
+        JsonNode passwordNode = secretJson.get("password");
+        return passwordNode == null ? null : passwordNode.asText();
+      } finally {
+        secretsClient.close();
+      }
+    } catch (SdkException | com.fasterxml.jackson.core.JsonProcessingException e) {
+      return null;
+    }
+  }
 }

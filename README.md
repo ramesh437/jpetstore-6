@@ -45,7 +45,7 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
   >
   > | Profile             | Description                         |
   > | ------------------- | ----------------------------------- |
-  > | tomcat9 (preferred) | Running under the Tomcat 9.0        |
+  > | tomcat9 (preferred) | Running under the Tomcat 10.1       |
   > | glassfish5          | Running under the GlassFish 5       |
   > | jetty12-ee8         | Running under the Jetty 12          |
   > | liberty26-ee8       | Running under the WebSphere Liberty |

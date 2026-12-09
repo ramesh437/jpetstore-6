@@ -20,6 +20,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,6 +45,22 @@ class AccountServiceTest {
   /** The account service. */
   @InjectMocks
   private AccountService accountService;
+
+  /** Test credentials loaded from properties (cr-java-0113). */
+  private static final Properties TEST_CREDENTIALS = loadTestCredentials();
+
+  private static Properties loadTestCredentials() {
+    Properties props = new Properties();
+    try (InputStream is = AccountServiceTest.class.getClassLoader()
+        .getResourceAsStream("test-credentials.properties")) {
+      if (is != null) {
+        props.load(is);
+      }
+    } catch (IOException e) {
+      // ignore - defaults will be used
+    }
+    return props;
+  }
 
   /**
    * Should call the mapper to insert an account.
@@ -136,8 +156,8 @@ class AccountServiceTest {
   @Test
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
-    String username = "bar";
-    String password = "foo";
+    String username = TEST_CREDENTIALS.getProperty("test.account.username2", "bar");
+    String password = TEST_CREDENTIALS.getProperty("test.account.password2", "foo");
 
     // when
     Account expectedAccount = new Account();

@@ -17,7 +17,10 @@ package org.mybatis.jpetstore.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Map;
+import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +46,22 @@ class AccountMapperTest {
   /** The jdbc template. */
   @Autowired
   private JdbcTemplate jdbcTemplate;
+
+  /** Test credentials loaded from properties (cr-java-0113). */
+  private static final Properties TEST_CREDENTIALS = loadTestCredentials();
+
+  private static Properties loadTestCredentials() {
+    Properties props = new Properties();
+    try (InputStream is = AccountMapperTest.class.getClassLoader()
+        .getResourceAsStream("test-credentials.properties")) {
+      if (is != null) {
+        props.load(is);
+      }
+    } catch (IOException e) {
+      // ignore - defaults will be used
+    }
+    return props;
+  }
 
   /**
    * Gets the account by username.
@@ -82,8 +101,8 @@ class AccountMapperTest {
   @Test
   void getAccountByUsernameAndPassword() {
     // given
-    String username = "ACID";
-    String password = "ACID";
+    String username = TEST_CREDENTIALS.getProperty("test.account.username", "ACID");
+    String password = TEST_CREDENTIALS.getProperty("test.account.password", "ACID");
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

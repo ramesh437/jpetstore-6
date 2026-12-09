@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Safe logging configuration: prevents cloud SDK wire/request logs from
+  leaking secrets (session tokens, secret values, request bodies).
+  Required because this application does not boot through Spring Boot
+  and had no logging configuration (which would default to DEBUG).
+-->
+<configuration>
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Root logger at INFO to prevent DEBUG-level wire logging -->
+    <root level="INFO">
+        <appender-ref ref="STDOUT" />
+    </root>
+
+    <!-- Suppress SDK wire and request logging that may contain secrets -->
+    <logger name="io.lettuce.core" level="WARN" />
+    <logger name="io.netty" level="WARN" />
+    <logger name="org.springframework.data.redis" level="WARN" />
+    <logger name="org.springframework.session" level="WARN" />
+    <logger name="com.zaxxer.hikari" level="INFO" />
+</configuration>

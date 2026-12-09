@@ -15,11 +15,10 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
-import java.util.Collections;
+import java.time.Duration;
 import java.util.List;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.domain.Product;
@@ -33,6 +32,9 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 /**
  * The Class AccountController.
@@ -49,10 +51,11 @@ public class AccountController {
   private static final String EDIT_ACCOUNT_VIEW = "account/EditAccountForm";
 
   /** The language list. */
-  private static final List<String> LANGUAGE_LIST = Collections.unmodifiableList(Arrays.asList("english", "japanese"));
+  private static final Cache<String, List<String>> LANGUAGE_LIST_CACHE = Caffeine.newBuilder()
+      .maximumSize(1).expireAfterWrite(Duration.ofMinutes(30)).build();
   /** The category list. */
-  private static final List<String> CATEGORY_LIST = Collections
-      .unmodifiableList(Arrays.asList("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  private static final Cache<String, List<String>> CATEGORY_LIST_CACHE = Caffeine.newBuilder()
+      .maximumSize(1).expireAfterWrite(Duration.ofMinutes(30)).build();
 
   /** The account service. */
   @Autowired
@@ -60,6 +63,24 @@ public class AccountController {
   /** The catalog service. */
   @Autowired
   private CatalogService catalogService;
+
+  /**
+   * Gets the language list from the bounded cache.
+   *
+   * @return the language list
+   */
+  private static List<String> getLanguageList() {
+    return LANGUAGE_LIST_CACHE.get("languages", k -> List.of("english", "japanese"));
+  }
+
+  /**
+   * Gets the category list from the bounded cache.
+   *
+   * @return the category list
+   */
+  private static List<String> getCategoryList() {
+    return CATEGORY_LIST_CACHE.get("categories", k -> List.of("FISH", "DOGS", "REPTILES", "CATS", "BIRDS"));
+  }
 
   /**
    * Signon form.
@@ -123,8 +144,8 @@ public class AccountController {
    */
   @GetMapping("/new")
   public String newAccountForm(Model model) {
-    model.addAttribute("languages", LANGUAGE_LIST);
-    model.addAttribute("categories", CATEGORY_LIST);
+    model.addAttribute("languages", getLanguageList());
+    model.addAttribute("categories", getCategoryList());
     model.addAttribute("account", new Account());
     return NEW_ACCOUNT_VIEW;
   }
@@ -159,8 +180,8 @@ public class AccountController {
     if (accountSession != null) {
       model.addAttribute("account", accountSession.getAccount());
     }
-    model.addAttribute("languages", LANGUAGE_LIST);
-    model.addAttribute("categories", CATEGORY_LIST);
+    model.addAttribute("languages", getLanguageList());
+    model.addAttribute("categories", getCategoryList());
     return EDIT_ACCOUNT_VIEW;
   }
 

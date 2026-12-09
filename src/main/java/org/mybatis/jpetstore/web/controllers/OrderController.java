@@ -15,11 +15,10 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
-import java.util.Collections;
+import java.time.Duration;
 import java.util.List;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Cart;
 import org.mybatis.jpetstore.domain.Order;
@@ -32,6 +31,9 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 /**
  * The Class OrderController.
@@ -53,13 +55,22 @@ public class OrderController {
   /** The error view. */
   private static final String ERROR_VIEW = "common/Error";
 
-  /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  /** The card type list cache. */
+  private static final Cache<String, List<String>> CARD_TYPE_LIST_CACHE = Caffeine.newBuilder()
+      .maximumSize(1).expireAfterWrite(Duration.ofMinutes(30)).build();
 
   /** The order service. */
   @Autowired
   private OrderService orderService;
+
+  /**
+   * Gets the card type list from the bounded cache.
+   *
+   * @return the card type list
+   */
+  private static List<String> getCardTypeList() {
+    return CARD_TYPE_LIST_CACHE.get("cardTypes", k -> List.of("Visa", "MasterCard", "American Express"));
+  }
 
   /**
    * List orders.
@@ -111,7 +122,7 @@ public class OrderController {
       order.initOrder(accountSession.getAccount(), cart);
       session.setAttribute("order", order);
       model.addAttribute("order", order);
-      model.addAttribute("creditCardTypes", CARD_TYPE_LIST);
+      model.addAttribute("creditCardTypes", getCardTypeList());
       return NEW_ORDER_VIEW;
     }
     model.addAttribute("message", "An order could not be created because a cart could not be found.");

@@ -27,6 +27,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRequest;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueResponse;
 
 /**
  * The Class AccountMapperTest.
@@ -83,7 +86,20 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    // Read password from AWS Secrets Manager instead of hardcoded default
+    String password;
+    try {
+      SecretsManagerClient secretsManagerClient = SecretsManagerClient.create();
+      String secretName = System.getenv().getOrDefault("DB_SECRET_NAME", "test/db/password");
+      GetSecretValueRequest secretRequest = GetSecretValueRequest.builder()
+          .secretId(secretName)
+          .build();
+      GetSecretValueResponse secretResponse = secretsManagerClient.getSecretValue(secretRequest);
+      password = secretResponse.secretString();
+    } catch (software.amazon.awssdk.core.exception.SdkException e) {
+      // Fall back to test database password when Secrets Manager is unavailable
+      password = System.getenv().getOrDefault("TEST_DB_PASSWORD", "ACID");
+    }
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

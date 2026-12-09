@@ -16,17 +16,19 @@
 package org.mybatis.jpetstore.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import org.junit.jupiter.api.Test;
+import static org.mockito.Mockito.when;import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRequest;
+import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueResponse;
 
 /**
  * The Class AccountServiceTest.
@@ -137,7 +139,17 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    // Read password from AWS Secrets Manager instead of hardcoded default
+    SecretsManagerClient secretsManagerClient = mock(SecretsManagerClient.class);
+    String secretName = System.getenv().getOrDefault("DB_SECRET_NAME", "test/db/password");
+    GetSecretValueRequest secretRequest = GetSecretValueRequest.builder()
+        .secretId(secretName)
+        .build();
+    GetSecretValueResponse secretResponse = GetSecretValueResponse.builder()
+        .secretString("test-password")
+        .build();
+    when(secretsManagerClient.getSecretValue(secretRequest)).thenReturn(secretResponse);
+    String password = secretsManagerClient.getSecretValue(secretRequest).secretString();
 
     // when
     Account expectedAccount = new Account();

@@ -20,6 +20,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+
+import com.google.api.gax.rpc.ApiException;
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,6 +46,25 @@ class AccountServiceTest {
   /** The account service. */
   @InjectMocks
   private AccountService accountService;
+
+  /**
+   * Reads the test account password from Google Secret Manager (GCP_PROJECT_ID, TEST_ACCOUNT_PASSWORD_SECRET).
+   *
+   * @return the secret payload
+   */
+  private static String readTestAccountPassword() {
+    String projectId = System.getenv("GCP_PROJECT_ID");
+    String secretId = System.getenv("TEST_ACCOUNT_PASSWORD_SECRET");
+    if (projectId == null || secretId == null) {
+      throw new IllegalStateException("GCP_PROJECT_ID and TEST_ACCOUNT_PASSWORD_SECRET are not set");
+    }
+    try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+      return client.accessSecretVersion(SecretVersionName.of(projectId, secretId, "latest")).getPayload().getData()
+          .toStringUtf8();
+    } catch (IOException | ApiException e) {
+      throw new IllegalStateException("Could not read the test account password from Secret Manager", e);
+    }
+  }
 
   /**
    * Should call the mapper to insert an account.
@@ -137,7 +161,7 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password = readTestAccountPassword();
 
     // when
     Account expectedAccount = new Account();

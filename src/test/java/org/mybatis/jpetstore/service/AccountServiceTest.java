@@ -137,7 +137,7 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password = System.getenv().getOrDefault("TEST_DB_PASSWORD", "foo");
 
     // when
     Account expectedAccount = new Account();

@@ -30,6 +30,9 @@
 
     <context:component-scan base-package="org.mybatis.jpetstore.web.controllers" />
 
+    <!-- Spring Session: externalize HTTP session state to Redis -->
+    <context:component-scan base-package="org.mybatis.jpetstore.config" />
+
     <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
         <property name="prefix" value="/WEB-INF/jsp/" />
         <property name="suffix" value=".jsp" />

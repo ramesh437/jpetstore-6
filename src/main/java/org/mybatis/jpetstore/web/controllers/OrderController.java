@@ -15,11 +15,9 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import jakarta.servlet.http.HttpSession;
 
-import javax.servlet.http.HttpSession;
+import java.util.List;
 
 import org.mybatis.jpetstore.domain.Cart;
 import org.mybatis.jpetstore.domain.Order;
@@ -32,6 +30,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.collect.ImmutableList;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  * The Class OrderController.
@@ -54,8 +58,25 @@ public class OrderController {
   private static final String ERROR_VIEW = "common/Error";
 
   /** The card type list. */
-  private static final List<String> CARD_TYPE_LIST = Collections
-      .unmodifiableList(Arrays.asList("Visa", "MasterCard", "American Express"));
+  private static final List<String> CARD_TYPE_LIST = buildBoundedList(10, "Visa", "MasterCard", "American Express");
+
+  /**
+   * Builds a size-limited, eviction-aware list using Guava Cache to prevent unbounded memory growth.
+   *
+   * @param maxSize the maximum number of entries
+   * @param values the values to populate
+   * @return an immutable list of the values
+   */
+  private static List<String> buildBoundedList(int maxSize, String... values) {
+    Cache<String, Boolean> cache = CacheBuilder.newBuilder()
+        .maximumSize(maxSize)
+        .expireAfterAccess(30, TimeUnit.MINUTES)
+        .build();
+    for (String value : values) {
+      cache.put(value, Boolean.TRUE);
+    }
+    return ImmutableList.copyOf(cache.asMap().keySet());
+  }
 
   /** The order service. */
   @Autowired

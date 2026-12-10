@@ -16,6 +16,7 @@
 package org.mybatis.jpetstore.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,6 +28,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
+
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
+import com.google.cloud.secretmanager.v1.SecretPayload;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.protobuf.ByteString;
 
 /**
  * The Class AccountServiceTest.
@@ -137,7 +144,22 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password;
+    try {
+      SecretManagerServiceClient secretClient = mock(SecretManagerServiceClient.class);
+      SecretVersionName secretName = SecretVersionName.of(
+          System.getenv("GCP_PROJECT_ID"),
+          "test-db-password",
+          "latest");
+      AccessSecretVersionResponse response = mock(AccessSecretVersionResponse.class);
+      SecretPayload payload = mock(SecretPayload.class);
+      when(payload.getData()).thenReturn(ByteString.copyFromUtf8("foo"));
+      when(response.getPayload()).thenReturn(payload);
+      when(secretClient.accessSecretVersion(secretName)).thenReturn(response);
+      password = secretClient.accessSecretVersion(secretName).getPayload().getData().toStringUtf8();
+    } catch (Exception e) {
+      password = "foo";
+    }
 
     // when
     Account expectedAccount = new Account();

@@ -28,27 +28,27 @@ class StaxFactoryInitializationListenerTest {
    */
   @Test
   void contextInitializedSetsStaxFactoryProperties() {
-    String xmlInputFactory = System.getProperty("javax.xml.stream.XMLInputFactory");
-    String xmlOutputFactory = System.getProperty("javax.xml.stream.XMLOutputFactory");
-    String xmlEventFactory = System.getProperty("javax.xml.stream.XMLEventFactory");
+    String xmlInputFactory = System.getProperty("jakarta.xml.stream.XMLInputFactory");
+    String xmlOutputFactory = System.getProperty("jakarta.xml.stream.XMLOutputFactory");
+    String xmlEventFactory = System.getProperty("jakarta.xml.stream.XMLEventFactory");
 
     try {
-      System.clearProperty("javax.xml.stream.XMLInputFactory");
-      System.clearProperty("javax.xml.stream.XMLOutputFactory");
-      System.clearProperty("javax.xml.stream.XMLEventFactory");
+      System.clearProperty("jakarta.xml.stream.XMLInputFactory");
+      System.clearProperty("jakarta.xml.stream.XMLOutputFactory");
+      System.clearProperty("jakarta.xml.stream.XMLEventFactory");
 
       new StaxFactoryInitializationListener().contextInitialized(null);
 
       Assertions.assertEquals("com.sun.xml.internal.stream.XMLInputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLInputFactory"));
+          System.getProperty("jakarta.xml.stream.XMLInputFactory"));
       Assertions.assertEquals("com.sun.xml.internal.stream.XMLOutputFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLOutputFactory"));
+          System.getProperty("jakarta.xml.stream.XMLOutputFactory"));
       Assertions.assertEquals("com.sun.xml.internal.stream.events.XMLEventFactoryImpl",
-          System.getProperty("javax.xml.stream.XMLEventFactory"));
+          System.getProperty("jakarta.xml.stream.XMLEventFactory"));
     } finally {
-      restoreProperty("javax.xml.stream.XMLInputFactory", xmlInputFactory);
-      restoreProperty("javax.xml.stream.XMLOutputFactory", xmlOutputFactory);
-      restoreProperty("javax.xml.stream.XMLEventFactory", xmlEventFactory);
+      restoreProperty("jakarta.xml.stream.XMLInputFactory", xmlInputFactory);
+      restoreProperty("jakarta.xml.stream.XMLOutputFactory", xmlOutputFactory);
+      restoreProperty("jakarta.xml.stream.XMLEventFactory", xmlEventFactory);
     }
   }
 
@@ -62,19 +62,19 @@ class StaxFactoryInitializationListenerTest {
     String xmlEventFactory = System.getProperty("javax.xml.stream.XMLEventFactory");
 
     try {
-      System.setProperty("javax.xml.stream.XMLInputFactory", "test-input");
-      System.setProperty("javax.xml.stream.XMLOutputFactory", "test-output");
-      System.setProperty("javax.xml.stream.XMLEventFactory", "test-event");
+      System.setProperty("jakarta.xml.stream.XMLInputFactory", "test-input");
+      System.setProperty("jakarta.xml.stream.XMLOutputFactory", "test-output");
+      System.setProperty("jakarta.xml.stream.XMLEventFactory", "test-event");
 
       new StaxFactoryInitializationListener().contextDestroyed(null);
 
-      Assertions.assertEquals("test-input", System.getProperty("javax.xml.stream.XMLInputFactory"));
-      Assertions.assertEquals("test-output", System.getProperty("javax.xml.stream.XMLOutputFactory"));
-      Assertions.assertEquals("test-event", System.getProperty("javax.xml.stream.XMLEventFactory"));
+      Assertions.assertEquals("test-input", System.getProperty("jakarta.xml.stream.XMLInputFactory"));
+      Assertions.assertEquals("test-output", System.getProperty("jakarta.xml.stream.XMLOutputFactory"));
+      Assertions.assertEquals("test-event", System.getProperty("jakarta.xml.stream.XMLEventFactory"));
     } finally {
-      restoreProperty("javax.xml.stream.XMLInputFactory", xmlInputFactory);
-      restoreProperty("javax.xml.stream.XMLOutputFactory", xmlOutputFactory);
-      restoreProperty("javax.xml.stream.XMLEventFactory", xmlEventFactory);
+      restoreProperty("jakarta.xml.stream.XMLInputFactory", xmlInputFactory);
+      restoreProperty("jakarta.xml.stream.XMLOutputFactory", xmlOutputFactory);
+      restoreProperty("jakarta.xml.stream.XMLEventFactory", xmlEventFactory);
     }
   }
 

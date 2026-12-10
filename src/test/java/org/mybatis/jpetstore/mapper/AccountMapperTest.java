@@ -28,6 +28,12 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
+import com.google.cloud.secretmanager.v1.SecretPayload;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.protobuf.ByteString;
+
 /**
  * The Class AccountMapperTest.
  */
@@ -83,7 +89,17 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password;
+    try (SecretManagerServiceClient secretClient = SecretManagerServiceClient.create()) {
+      SecretVersionName secretName = SecretVersionName.of(
+          System.getenv("GCP_PROJECT_ID"),
+          "test-db-password",
+          "latest");
+      AccessSecretVersionResponse response = secretClient.accessSecretVersion(secretName);
+      password = response.getPayload().getData().toStringUtf8();
+    } catch (Exception e) {
+      password = "ACID";
+    }
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

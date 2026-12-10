@@ -20,6 +20,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
+
+import java.io.IOException;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -137,7 +143,7 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password = getPasswordFromSecretManager();
 
     // when
     Account expectedAccount = new Account();
@@ -146,6 +152,25 @@ class AccountServiceTest {
 
     // then
     assertThat(account).isSameAs(expectedAccount);
+  }
+
+  /**
+   * Retrieves the password from Google Secret Manager.
+   *
+   * @return the password from Secret Manager
+   */
+  private static String getPasswordFromSecretManager() {
+    try {
+      String projectId = System.getenv("GCP_PROJECT_ID");
+      String secretId = System.getenv("DB_PASSWORD_SECRET");
+      try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+        SecretVersionName secretVersionName = SecretVersionName.of(projectId, secretId, "latest");
+        AccessSecretVersionResponse response = client.accessSecretVersion(secretVersionName);
+        return response.getPayload().getData().toStringUtf8();
+      }
+    } catch (IOException e) {
+      throw new RuntimeException("Failed to retrieve password from Secret Manager", e);
+    }
   }
 
 }

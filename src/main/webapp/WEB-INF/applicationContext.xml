@@ -52,4 +52,7 @@
 
     <!-- scan for mappers and let them be autowired -->
     <mybatis:scan base-package="org.mybatis.jpetstore.mapper" />
+
+    <!-- Enable component scanning for configuration classes (e.g., SessionConfig) -->
+    <context:component-scan base-package="org.mybatis.jpetstore.web.configuration" />
 </beans>

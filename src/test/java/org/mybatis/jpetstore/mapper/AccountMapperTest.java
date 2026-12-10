@@ -17,6 +17,11 @@ package org.mybatis.jpetstore.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
+
+import java.io.IOException;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -83,7 +88,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = getPasswordFromSecretManager();
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);
@@ -272,6 +277,25 @@ class AccountMapperTest {
 
     assertThat(recordMap).hasSize(2).containsEntry("USERNAME", account.getUsername()).containsEntry("PASSWORD",
         account.getPassword());
+  }
+
+  /**
+   * Retrieves the database password from Google Secret Manager.
+   *
+   * @return the password from Secret Manager
+   */
+  private static String getPasswordFromSecretManager() {
+    try {
+      String projectId = System.getenv("GCP_PROJECT_ID");
+      String secretId = System.getenv("DB_PASSWORD_SECRET");
+      try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+        SecretVersionName secretVersionName = SecretVersionName.of(projectId, secretId, "latest");
+        AccessSecretVersionResponse response = client.accessSecretVersion(secretVersionName);
+        return response.getPayload().getData().toStringUtf8();
+      }
+    } catch (IOException e) {
+      throw new RuntimeException("Failed to retrieve password from Secret Manager", e);
+    }
   }
 
 }

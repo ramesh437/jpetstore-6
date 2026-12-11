@@ -28,6 +28,13 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
+import com.google.api.gax.rpc.ApiException;
+import com.google.protobuf.ByteString;
+import java.io.IOException;
+
 /**
  * The Class AccountMapperTest.
  */
@@ -43,6 +50,32 @@ class AccountMapperTest {
   /** The jdbc template. */
   @Autowired
   private JdbcTemplate jdbcTemplate;
+
+  /**
+   * Reads a secret from Secret Manager, falling back to a default for test data.
+   *
+   * @param secretId
+   *          the secret id
+   * @param fallback
+   *          the fallback value when Secret Manager is unavailable
+   * @return the secret value or fallback
+   */
+  private static String getSecret(String secretId, String fallback) {
+    try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+      String projectId = System.getenv("GCP_PROJECT_ID");
+      if (projectId == null || projectId.isEmpty()) {
+        return fallback;
+      }
+      SecretVersionName name = SecretVersionName.of(projectId, secretId, "latest");
+      AccessSecretVersionResponse response = client.accessSecretVersion(name);
+      return response.getPayload().getData().toStringUtf8();
+    } catch (ApiException | IOException e) {
+      return fallback;
+    }
+  }
+
+  /** The test password secret name. */
+  private static final String DB_PASSWORD_SECRET = "DB_PASSWORD_SECRET";
 
   /**
    * Gets the account by username.
@@ -83,7 +116,7 @@ class AccountMapperTest {
   void getAccountByUsernameAndPassword() {
     // given
     String username = "ACID";
-    String password = "ACID";
+    String password = getSecret(DB_PASSWORD_SECRET, "ACID");
 
     // when
     Account account = mapper.getAccountByUsernameAndPassword(username, password);

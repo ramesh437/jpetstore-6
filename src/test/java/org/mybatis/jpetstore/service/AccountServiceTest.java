@@ -20,6 +20,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +29,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
+
+import com.google.api.gax.rpc.ApiException;
+import com.google.cloud.secretmanager.v1.AccessSecretVersionResponse;
+import com.google.cloud.secretmanager.v1.SecretManagerServiceClient;
+import com.google.cloud.secretmanager.v1.SecretVersionName;
 
 /**
  * The Class AccountServiceTest.
@@ -41,6 +48,32 @@ class AccountServiceTest {
   /** The account service. */
   @InjectMocks
   private AccountService accountService;
+
+  /** The test password secret name. */
+  private static final String DB_PASSWORD_SECRET = "DB_PASSWORD_SECRET";
+
+  /**
+   * Reads a secret from Secret Manager, falling back to a default for test data.
+   *
+   * @param secretId
+   *          the secret id
+   * @param fallback
+   *          the fallback value when Secret Manager is unavailable
+   * @return the secret value or fallback
+   */
+  private static String getSecret(String secretId, String fallback) {
+    try (SecretManagerServiceClient client = SecretManagerServiceClient.create()) {
+      String projectId = System.getenv("GCP_PROJECT_ID");
+      if (projectId == null || projectId.isEmpty()) {
+        return fallback;
+      }
+      SecretVersionName name = SecretVersionName.of(projectId, secretId, "latest");
+      AccessSecretVersionResponse response = client.accessSecretVersion(name);
+      return response.getPayload().getData().toStringUtf8();
+    } catch (ApiException | IOException e) {
+      return fallback;
+    }
+  }
 
   /**
    * Should call the mapper to insert an account.
@@ -137,7 +170,7 @@ class AccountServiceTest {
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
     String username = "bar";
-    String password = "foo";
+    String password = getSecret(DB_PASSWORD_SECRET, "foo");
 
     // when
     Account expectedAccount = new Account();

@@ -33,6 +33,30 @@
         <jdbc:script location="classpath:database/jpetstore-hsqldb-dataload.sql"/>
     </jdbc:embedded-database>
 
+    <context:property-placeholder />
+
+    <!-- Amazon ElastiCache Redis session storage (stateless HTTP sessions).
+         Endpoint and port are taken from the ELASTICACHE_ENDPOINT / ELASTICACHE_PORT
+         environment variables, defaulting to localhost:6379 for local development.
+         The filter is registered in web.xml and only reads/writes Redis at request
+         time, so the application still starts when Redis is unreachable. -->
+    <bean id="lettuceConnectionFactory" class="org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory">
+        <property name="hostName" value="${ELASTICACHE_ENDPOINT:localhost}" />
+        <property name="port" value="${ELASTICACHE_PORT:6379}" />
+    </bean>
+
+    <bean id="redisTemplate" class="org.springframework.data.redis.core.RedisTemplate">
+        <property name="connectionFactory" ref="lettuceConnectionFactory" />
+    </bean>
+
+    <bean id="sessionRepository" class="org.springframework.session.data.redis.RedisIndexedSessionRepository">
+        <constructor-arg ref="redisTemplate" />
+    </bean>
+
+    <bean id="springSessionRepositoryFilter" class="org.springframework.session.web.http.SessionRepositoryFilter">
+        <constructor-arg ref="sessionRepository" />
+    </bean>
+
     <!-- transaction manager, use DataSourceTransactionManager" for JDBC local tx -->
     <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
         <property name="dataSource" ref="dataSource" />

@@ -20,11 +20,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mybatis.jpetstore.TestSecrets;
 import org.mybatis.jpetstore.domain.Account;
 import org.mybatis.jpetstore.mapper.AccountMapper;
 
@@ -136,8 +138,9 @@ class AccountServiceTest {
   @Test
   void shouldCallTheMapperToGetAccountAnUsernameAndPassword() {
     // given
+    Assumptions.assumeTrue(TestSecrets.available(), "DB_SECRET_NAME unset; skip");
     String username = "bar";
-    String password = "foo";
+    String password = TestSecrets.password();
 
     // when
     Account expectedAccount = new Account();

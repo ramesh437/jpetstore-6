@@ -9,7 +9,7 @@ MyBatis JPetStore
 
 ![mybatis-jpetstore](https://mybatis.org/images/mybatis-logo.png)
 
-JPetStore 6 is a full web application built on top of MyBatis 3, Spring 5 and Stripes.
+JPetStore 6 is a full web application built on top of MyBatis 3, Spring 6 and Stripes.
 
 ## Other versions that you may want to know about
 
@@ -36,7 +36,7 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
 - Startup the Tomcat server and deploy web application
 
   ```
-  $ ./mvnw cargo:run -P tomcat9
+  $ ./mvnw cargo:run -P tomcat10
   ```
 
   > Note:
@@ -45,13 +45,12 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
   >
   > | Profile             | Description                         |
   > | ------------------- | ----------------------------------- |
-  > | tomcat9 (preferred) | Running under the Tomcat 9.0        |
+  > | tomcat10 (preferred) | Running under the Tomcat 10.1       |
   > | glassfish5          | Running under the GlassFish 5       |
   > | jetty12-ee8         | Running under the Jetty 12          |
   > | liberty26-ee8       | Running under the WebSphere Liberty |
   > | payara5             | Running under the Payara 5          |
-  > | resin4              | Running under the Resin 4           |
-  > | tomee8              | Running under the TomEE 8.0         |
+  >   > | tomee8              | Running under the TomEE 8.0         |
   > | wildfly26           | Running under the WildFly 26        |
 
 - Run application in browser http://localhost:8080/jpetstore/
@@ -75,5 +74,5 @@ docker compose up -d
 Perform integration tests for screen transition.
 
 ```
-$ ./mvnw clean verify -P tomcat9
+$ ./mvnw clean verify -P tomcat10
 ```

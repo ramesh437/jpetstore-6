@@ -23,10 +23,11 @@ import java.net.Authenticator;
 import java.net.PasswordAuthentication;
 import java.net.URI;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.concurrent.ThreadLocalRandom;
+import java.security.SecureRandom;
 
 /**
  * The Class MavenWrapperDownloader.
@@ -39,6 +40,18 @@ public final class MavenWrapperDownloader {
     /** The verbose. */
     private static final boolean VERBOSE = Boolean.parseBoolean(System.getenv("MVNW_VERBOSE"));
 
+    /** The connect timeout in milliseconds. */
+    private static final int CONNECT_TIMEOUT_MS = 10000;
+
+    /** The read timeout in milliseconds. */
+    private static final int READ_TIMEOUT_MS = 30000;
+
+    /** The source of randomness for the temporary file name (no thread-local state). */
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    /** The temporary download file, removed by the shutdown hook if the JVM stops before the move. */
+    private static volatile Path tempFile;
+
     /**
      * Main.
      *
@@ -46,6 +59,18 @@ public final class MavenWrapperDownloader {
      */
     public static void main(String[] args) {
         log("Apache Maven Wrapper Downloader " + WRAPPER_VERSION);
+
+        // Graceful termination (SIGTERM/SIGINT): do not leave a partial download behind.
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Path temp = tempFile;
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException e) {
+                    // nothing more can be done while the JVM is stopping
+                }
+            }
+        }, "mvnw-downloader-shutdown"));
 
         if (args.length != 2) {
             System.err.println(" - ERROR wrapperUrl or wrapperJarPath parameter missing");
@@ -94,8 +119,12 @@ public final class MavenWrapperDownloader {
         Path temp = wrapperJarPath
                 .getParent()
                 .resolve(wrapperJarPath.getFileName() + "."
-                        + Long.toUnsignedString(ThreadLocalRandom.current().nextLong()) + ".tmp");
-        try (InputStream inStream = wrapperUrl.openStream()) {
+                        + Long.toUnsignedString(RANDOM.nextLong()) + ".tmp");
+        tempFile = temp;
+        URLConnection connection = wrapperUrl.openConnection();
+        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        connection.setReadTimeout(READ_TIMEOUT_MS);
+        try (InputStream inStream = connection.getInputStream()) {
             Files.copy(inStream, temp, StandardCopyOption.REPLACE_EXISTING);
             Files.move(temp, wrapperJarPath, StandardCopyOption.REPLACE_EXISTING);
         } finally {

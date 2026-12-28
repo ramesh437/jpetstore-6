@@ -62,7 +62,7 @@ class OrderTest {
 
     // then
     assertThat(order.getUsername()).isSameAs(account.getUsername());
-    assertThat(order.getOrderDate()).isBeforeOrEqualTo(LocalDateTime.now());
+    assertThat(order.getOrderDate()).isBeforeOrEqualTo(LocalDateTime.now(java.time.ZoneOffset.UTC));
     assertThat(order.getShipAddress1()).isEqualTo(account.getAddress1());
     assertThat(order.getShipAddress2()).isEqualTo(account.getAddress2());
     assertThat(order.getShipCity()).isEqualTo(account.getCity());

@@ -21,8 +21,10 @@
        xmlns:tx="http://www.springframework.org/schema/tx"
        xmlns:jdbc="http://www.springframework.org/schema/jdbc"
        xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:util="http://www.springframework.org/schema/util"
        xmlns:mybatis="http://mybatis.org/schema/mybatis-spring"
        xsi:schemaLocation="http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd
+     http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd
      http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
      http://www.springframework.org/schema/jdbc http://www.springframework.org/schema/jdbc/spring-jdbc.xsd
      http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
@@ -52,4 +54,16 @@
 
     <!-- scan for mappers and let them be autowired -->
     <mybatis:scan base-package="org.mybatis.jpetstore.mapper" />
+
+    <!-- HTTP session state is kept in Amazon ElastiCache for Redis (Spring Session), not in server memory.
+         ELASTICACHE_ENDPOINT / ELASTICACHE_PORT / ELASTICACHE_SSL_ENABLED are read from the environment. -->
+    <bean id="redisConnectionFactory" class="org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory">
+        <constructor-arg value="#{systemEnvironment['ELASTICACHE_ENDPOINT'] ?: 'localhost'}" />
+        <constructor-arg value="#{systemEnvironment['ELASTICACHE_PORT'] ?: '6379'}" />
+        <property name="useSsl" value="#{systemEnvironment['ELASTICACHE_SSL_ENABLED'] ?: 'false'}" />
+    </bean>
+    <!-- ElastiCache does not allow CONFIG SET, so keyspace notifications are configured on the cache itself -->
+    <util:constant id="configureRedisAction"
+                   static-field="org.springframework.session.data.redis.config.ConfigureRedisAction.NO_OP" />
+    <bean class="org.springframework.session.data.redis.config.annotation.web.http.RedisHttpSessionConfiguration" />
 </beans>
